@@ -2,6 +2,7 @@ const { getSettings, environmentKey } = require('../config/env');
 const recorder = require('./recorder');
 const { transcribe, synthesizeSpeech } = require('./api');
 const { platform, isLoopback } = require('../utils/connection');
+const { configureAudioOutput, createAudioContext } = require('./audio-output');
 
 // One page owns the recorder; lifecycle cancellation also invalidates pending callbacks.
 class VoiceSession {
@@ -192,7 +193,9 @@ class VoiceSession {
         }));
         if (!current()) { recorder.discardFile(path); return; }
         this.audioPath = path;
-        const audio = wx.createInnerAudioContext();
+        await configureAudioOutput();
+        if (!current()) { recorder.discardFile(path); return; }
+        const audio = createAudioContext();
         this.audio = audio;
         audio.onPlay(() => {
           if (current() && this.audio === audio) this.set('playing', '正在朗读 · 点击停止');

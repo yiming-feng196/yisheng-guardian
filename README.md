@@ -14,6 +14,12 @@
 
 ## 一键启动
 
+### 团队拉取与小程序编译
+
+最新小程序与配套后端统一在 `main`。队友拉取后，微信开发者工具导入仓库内的 **`miniprogram`** 文件夹；后端在仓库根目录运行 `start-local.cmd`。完整步骤见 [团队协作与编译](docs/team-miniprogram-setup.md)。
+
+当前包含多轮对话与历史恢复、语音输入及回复朗读、看图讲述录音上传、观察任务、独立报告页和 PDF 查看。数字伙伴使用静态形象。每台设备单独配置后台地址，密钥与个人录音不随源码分发。
+
 ### Windows 小程序本机联调
 
 运行 `start-local.cmd`，使用独立的 `local-native` 配置启动 Spring Boot、H2 文件数据库和本机 Redis，并生成小程序开发地址。模型凭据保存在本机 `.env`。详见 [本机开发部署](docs/local-native-development.md)。

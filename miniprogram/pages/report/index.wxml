@@ -1,0 +1,36 @@
+<view class="page report {{largeText ? 'large' : ''}}">
+  <view class="scene-background"><image class="scene-background-art" src="/assets/scene-atmosphere.png" mode="scaleToFill" /></view>
+  <view wx:if="{{loading}}" class="panel glass-surface"><text class="secondary">正在读取报告…</text></view>
+  <view wx:if="{{error}}" class="panel glass-surface"><text class="text-error" aria-role="status">{{error}}</text><button class="btn btn-secondary" bindtap="refresh">重新读取</button></view>
+  <block wx:if="{{task}}">
+    <view class="panel glass-surface overview">
+      <view class="heading"><text class="report-label">本次看图讲述</text><status-pill label="{{task.statusLabel}}" tone="{{task.status === 'FAILED' ? 'error' : task.active ? 'working' : 'neutral'}}" /></view>
+      <text class="secondary date">{{task.requestedAt}}</text>
+      <block wx:if="{{task.active}}"><text class="body-text">{{task.message}}</text><progress percent="{{task.progress}}" show-info activeColor="#168773" /></block>
+      <text wx:if="{{task.errorMessage}}" class="text-error">{{task.errorMessage}}</text>
+      <view class="overview-actions">
+        <button wx:if="{{task.active}}" size="mini" disabled="{{busy || task.status === 'CANCEL_REQUESTED'}}" bindtap="cancelTask">取消分析</button>
+        <button wx:if="{{task.canRetry}}" size="mini" disabled="{{busy}}" bindtap="retryTask">重新分析</button>
+        <button wx:if="{{task.active || task.canRetry}}" size="mini" bindtap="refresh">刷新进度</button>
+      </view>
+    </view>
+    <block wx:if="{{result}}">
+      <view class="panel glass-surface findings">
+        <view class="section-heading"><view class="accent"></view><text class="section-title">本次观察</text></view>
+        <block wx:if="{{expandedBody}}"><text wx:for="{{paragraphs}}" wx:key="index" class="body-text" user-select="{{true}}">{{item}}</text></block>
+        <text wx:else class="body-text summary" user-select="{{true}}">{{summary}}</text>
+        <button wx:if="{{paragraphs.length > 1 || result.report.length > 96}}" class="text-action" bindtap="toggleBody">{{expandedBody ? '收起内容' : '展开观察要点'}}</button>
+      </view>
+      <view class="details glass-surface">
+        <view class="detail-row" aria-role="button" aria-expanded="{{transcriptOpen}}" bindtap="toggleTranscript"><text>讲述转写</text><text class="chevron">{{transcriptOpen ? '−' : '＋'}}</text></view>
+        <view wx:if="{{transcriptOpen}}" class="detail-content"><text class="body-text" user-select="{{true}}">{{result.transcription}}</text></view>
+        <view class="detail-row" aria-role="button" aria-expanded="{{qualityOpen}}" bindtap="toggleQuality"><text>录音质量</text><view class="row-aside"><text class="secondary">{{result.qualityPassed === true ? '检查通过' : result.qualityPassed === false ? '质量提示' : '未提供'}}</text><text class="chevron">{{qualityOpen ? '−' : '＋'}}</text></view></view>
+        <view wx:if="{{qualityOpen}}" class="detail-content"><text wx:for="{{result.qualityIssues}}" wx:key="*this" class="body-text">{{item}}</text><text wx:for="{{result.featureHighlights}}" wx:key="*this" class="body-text">{{item}}</text></view>
+        <view class="detail-row" aria-role="button" aria-expanded="{{infoOpen}}" bindtap="toggleInfo"><text>报告信息</text><text class="chevron">{{infoOpen ? '−' : '＋'}}</text></view>
+        <view wx:if="{{infoOpen}}" class="detail-content"><text class="secondary small-id" user-select="{{true}}">任务：{{task.taskId}}</text><text class="secondary small-id">来源：{{result.modelVersion}}</text></view>
+      </view>
+      <button wx:if="{{task.hasPdf}}" class="btn btn-primary pdf-button" loading="{{pdfBusy}}" disabled="{{pdfBusy}}" bindtap="openPdf">查看完整 PDF</button>
+    </block>
+  </block>
+  <text class="page-note">观察信息仅供参考，不能替代专业诊断。</text>
+</view>

@@ -100,10 +100,8 @@ public class AssistantConversationService {
             throw new IllegalStateException("当前对话正在生成回答，请等待完成后再发送");
         }
         AssistantConversation current = requireOwned(owner, conversationId);
-        ConversationContext context = readCachedContext(conversationId);
-        if (context == null) {
-            context = buildContext(current, current.getUserTurnCount());
-        }
+        // 异步摘要可能晚于下一轮完成，按当前轮次从持久层读取，避免缓存覆盖新记忆。
+        ConversationContext context = buildContext(current, current.getUserTurnCount());
         AssistantMessage user = new AssistantMessage();
         user.setConversationId(conversationId);
         user.setTurnNo(current.getUserTurnCount());
@@ -245,7 +243,9 @@ public class AssistantConversationService {
         List<AssistantSource> sources = List.of();
         if (message.getMetadataJson() != null && !message.getMetadataJson().isBlank()) {
             try {
-                Map<String, Object> metadata = objectMapper.readValue(message.getMetadataJson(), MAP_TYPE);
+                var node = objectMapper.readTree(message.getMetadataJson());
+                if (node.isTextual()) node = objectMapper.readTree(node.textValue());
+                Map<String, Object> metadata = objectMapper.convertValue(node, MAP_TYPE);
                 suggestions = objectMapper.convertValue(metadata.getOrDefault("actionSuggestions", List.of()),
                         new TypeReference<>() { });
                 disclaimer = String.valueOf(metadata.getOrDefault("medicalDisclaimer", ""));

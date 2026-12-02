@@ -25,7 +25,13 @@ app:
       warmup-enabled: false
     embedding:
       enabled: false
+  python:
+    normalization-url: http://127.0.0.1:5010/api/audio/normalize
+    diagnosis-url: http://127.0.0.1:5010/api/diagnosis
+    read-timeout-ms: 300000
   screening:
+    local:
+      enabled: true
     async:
       enabled: false
 management:

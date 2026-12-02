@@ -1,5 +1,5 @@
 const SETTINGS_KEY = 'yisheng.mp.settings.v1';
-const DEFAULTS = Object.freeze({ mode: 'demo', apiBaseUrl: '', largeText: false });
+const DEFAULTS = Object.freeze({ mode: 'live', apiBaseUrl: '', largeText: false });
 const deployment = require('./deployment');
 const DEPLOYMENT_KEY = 'yisheng.mp.localDeployment.v1';
 
@@ -17,16 +17,15 @@ function getSettings() {
   let apiBaseUrl = '';
   try { apiBaseUrl = normalizeBaseUrl(saved.apiBaseUrl); } catch (_) { /* Ignore invalid old settings. */ }
   return {
-    mode: saved.mode === 'live' ? 'live' : DEFAULTS.mode,
+    mode: deployment.allowDemo === true && saved.mode !== 'live' ? 'demo' : 'live',
     apiBaseUrl,
     largeText: saved.largeText === true
   };
 }
 
 function saveSettings(input) {
-  const mode = input.mode === 'live' ? 'live' : 'demo';
+  const mode = deployment.allowDemo === true && input.mode !== 'live' ? 'demo' : 'live';
   const apiBaseUrl = normalizeBaseUrl(input.apiBaseUrl);
-  if (mode === 'live' && !apiBaseUrl) throw new Error('接口联调模式需要先填写后端地址');
   const result = { mode, apiBaseUrl, largeText: input.largeText === true };
   wx.setStorageSync(SETTINGS_KEY, result);
   return result;

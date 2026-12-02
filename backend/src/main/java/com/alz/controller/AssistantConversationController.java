@@ -8,6 +8,7 @@ import com.alz.assistant.memory.ConversationOwnerResolver;
 import com.alz.assistant.memory.TurnPreparation;
 import com.alz.dto.AssistantChatRequest;
 import com.alz.dto.AssistantChatResponse;
+import com.alz.dto.AssistantConversationChatRequest;
 import com.alz.dto.AssistantConversationDetail;
 import com.alz.dto.AssistantConversationSummary;
 import com.alz.dto.CreateAssistantConversationRequest;
@@ -73,6 +74,45 @@ public class AssistantConversationController {
     @GetMapping
     public List<AssistantConversationSummary> list(HttpServletRequest request) {
         return conversationService.list(ownerResolver.resolve(request));
+    }
+
+    @PostMapping("/chat")
+    public Map<String, Object> chat(@RequestBody AssistantConversationChatRequest body,
+                                     HttpServletRequest request) {
+        ConversationOwner owner = ownerResolver.resolve(request);
+        if (body == null || body.message() == null || body.message().isBlank()
+                || body.message().length() > 500) {
+            throw new IllegalArgumentException("请输入 1–500 字的消息");
+        }
+        LlmRequestConfig modelConfig = LlmRequestConfig.from(body.modelSettings());
+        String id = body.conversationId();
+        if (id == null || id.isBlank()) id = conversationService.create(owner, null).id();
+        TurnPreparation turn = conversationService.prepareTurn(owner, id, body.message());
+        AssistantChatResponse response;
+        AssistantConversationSummary conversation;
+        try {
+            response = ragAssistantService.chat(turn.question(), turn.context(), modelConfig);
+            if (response == null || response.answer() == null || response.answer().isBlank())
+                throw new IllegalStateException("回答为空");
+            conversation = conversationService.completeTurn(owner, turn, response);
+        } catch (RuntimeException exception) {
+            LOGGER.warn("Assistant mobile turn failed: conversationId={}, turnNo={}", id, turn.turnNo());
+            try { conversationService.failTurn(owner, turn, "回答生成失败，请稍后重试。"); }
+            catch (RuntimeException ignored) { }
+            throw new org.springframework.web.server.ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY, "回答生成失败，请从历史对话查看结果后再重试");
+        }
+        refreshMemory(owner, turn);
+        return Map.of("response", response, "conversation", conversation);
+    }
+
+    private void refreshMemory(ConversationOwner owner, TurnPreparation turn) {
+        try {
+            memoryExecutor.execute(() -> {
+                try { conversationService.refreshMemoryAfterTurn(owner, turn.conversationId(), turn.turnNo()); }
+                catch (RuntimeException ignored) { }
+            });
+        } catch (RuntimeException ignored) { }
     }
 
     @GetMapping("/{conversationId}")

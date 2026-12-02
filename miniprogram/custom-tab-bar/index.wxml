@@ -5,8 +5,7 @@
   aria-role="tablist"
 >
   <view class="tab-track">
-    <view class="tab-selection {{liquidReady ? 'tab-selection--canvas' : ''}}" style="transform:translateX({{visualIndex * 100}}%)" aria-hidden="true"></view>
-    <canvas type="2d" id="tab-liquid" class="tab-liquid {{liquidReady ? 'tab-liquid--ready' : ''}}" aria-hidden="true" disable-scroll="true"></canvas>
+    <view class="tab-selection {{dragging ? 'tab-selection--dragging' : ''}}" style="transform:translateX({{sliderIndex * 100}}%)" aria-hidden="true"></view>
     <button
       wx:for="{{tabs}}"
       wx:key="url"

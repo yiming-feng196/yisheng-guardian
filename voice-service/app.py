@@ -69,11 +69,18 @@ def synthesize():
         return jsonify(message='朗读内容需要 1–3000 字'), 400
     async def generate():
         import edge_tts
-        output = bytearray()
-        async for chunk in edge_tts.Communicate(text.strip(), voice='zh-CN-XiaoxiaoNeural', rate='-5%',
-                                               proxy=tts_proxy(), connect_timeout=8, receive_timeout=45).stream():
-            if chunk['type'] == 'audio': output.extend(chunk['data'])
-        return bytes(output)
+        for attempt in range(2):
+            output = bytearray()
+            try:
+                async for chunk in edge_tts.Communicate(text.strip(), voice='zh-CN-XiaoxiaoNeural', rate='-5%',
+                                                       proxy=tts_proxy(), connect_timeout=8, receive_timeout=45).stream():
+                    if chunk['type'] == 'audio': output.extend(chunk['data'])
+                if len(output) < 100: raise ValueError('Empty audio')
+                return bytes(output)
+            except Exception:
+                if attempt: raise
+                # 失败片段丢弃，重新生成整段，避免拼接出重复或不完整的语音。
+                await asyncio.sleep(0.5)
     try:
         audio = asyncio.run(asyncio.wait_for(generate(), timeout=95))
         if len(audio) < 100: raise ValueError('Empty audio')
@@ -84,6 +91,11 @@ def synthesize():
         # Third-party exceptions can include full URLs or proxy credentials.
         app.logger.warning('TTS failed (%s)', type(error).__name__)
         return jsonify(message='在线朗读服务连接失败，请检查电脑网络'), 503
+
+from observation import register
+register(app, ROOT, AUDIO, lock, load_model)
+from audio_normalization import register_normalization
+register_normalization(app, AUDIO)
 
 if __name__ == '__main__':
     # Load and verify model before advertising ASR readiness.

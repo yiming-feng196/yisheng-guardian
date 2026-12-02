@@ -2,6 +2,99 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
+const conversationId = '12345678-1234-4234-8234-123456789abc';
+function chatResponse(answer, id = conversationId) {
+  return { response: { answer }, conversation: { id, title: '对话', turnCount: 1, maxTurns: 100 } };
+}
+
+test('successive turns retain server conversation ID and use the signed-in owner', async t => {
+  const s = setup(t, options => options.success({ statusCode: 200, data: chatResponse('记住了') }));
+  s.load('config/env').saveSettings({ mode: 'live', apiBaseUrl: 'https://example.com' });
+  s.load('services/session').saveSession('alice', 'a.b.c');
+  const api = s.load('services/api');
+  await api.chat('我喜欢兰花'); await api.chat('我喜欢什么');
+  assert.equal(s.requests[0].data.conversationId, undefined);
+  assert.equal(s.requests[1].data.conversationId, conversationId);
+  assert.equal(s.requests[1].header.Authorization, 'Bearer a.b.c');
+});
+
+test('a late reply cannot write the next account active conversation', async t => {
+  const s = setup(t);
+  s.load('config/env').saveSettings({ mode: 'live', apiBaseUrl: 'https://example.com' });
+  const session = s.load('services/session'), api = s.load('services/api');
+  session.saveSession('alice', 'a.b.c');
+  const pending = api.chat('你好');
+  session.saveSession('bob', 'd.e.f');
+  s.requests[0].success({ statusCode: 200, data: chatResponse('旧账号') });
+  await pending;
+  assert.equal(s.load('services/conversations').activeConversation(), '');
+});
+
+test('account switch clears companion memory and suppresses a previous account reply', async t => {
+  const s = setup(t);
+  s.load('config/env').saveSettings({ mode: 'live', apiBaseUrl: 'https://example.com' });
+  const session = s.load('services/session');
+  session.saveSession('alice', 'a.b.c');
+  const page = s.page('companion'); page.onShow(); page.setData({ input: '我的私人消息' });
+  const pending = page.sendMessage();
+  session.saveSession('bob', 'd.e.f'); page.onShow();
+  s.requests.find(r => r.url.endsWith('/conversations/chat')).success({ statusCode: 200, data: chatResponse('旧账号回复') });
+  await pending;
+  assert.equal(page.data.messages.some(m => /私人|旧账号/.test(m.content)), false);
+  assert.equal(page.data.sending, false);
+});
+
+test('reload restores stored messages and preserves the original conversation ID', async t => {
+  const s = setup(t);
+  s.load('config/env').saveSettings({ mode: 'live', apiBaseUrl: 'https://example.com' });
+  const conversations = s.load('services/conversations');
+  conversations.selectConversation(conversationId);
+  const page = s.page('companion');
+  const pending = page.restoreConversation(conversationId);
+  assert.equal(page.data.restoring, true);
+  s.requests[0].success({ statusCode: 200, data: { conversation: { id: conversationId }, messages: [
+    { id: 1, role: 'user', content: '我喜欢兰花' },
+    { id: 2, role: 'assistant', content: '记住了', medicalDisclaimer: '说明' }
+  ] } });
+  await pending;
+  assert.equal(page.data.messages.length, 2);
+  assert.equal(page.data.messages[1].notice, '说明');
+  assert.equal(page.data.restoring, false);
+  assert.equal(conversations.activeConversation(), conversationId);
+});
+
+test('failed restoration blocks sending and a new conversation keeps server history', async t => {
+  const s = setup(t);
+  s.load('config/env').saveSettings({ mode: 'live', apiBaseUrl: 'https://example.com' });
+  const conversations = s.load('services/conversations'); conversations.selectConversation(conversationId);
+  const page = s.page('companion');
+  const pending = page.restoreConversation(conversationId);
+  s.requests[0].fail({ errMsg: 'request:fail timeout' }); await pending;
+  assert.match(page.data.conversationError, /无法读取/);
+  page.setData({ input: '不要丢失上下文' }); await page.sendMessage();
+  assert.equal(s.requests.length, 1);
+  page.startNewConversation();
+  s.modals.at(-1).success({ confirm: true });
+  assert.equal(conversations.activeConversation(), '');
+  assert.equal(page.data.conversationError, '');
+  assert.equal(page.data.messages[0].id, 'greeting');
+  assert.equal(s.requests.some(r => r.method === 'DELETE'), false);
+});
+
+test('stale history list and restoration cannot expose a previous account', async t => {
+  const s = setup(t);
+  s.load('config/env').saveSettings({ mode: 'live', apiBaseUrl: 'https://example.com' });
+  const session = s.load('services/session'); session.saveSession('alice', 'a.b.c');
+  const page = s.page('companion'), history = page.showConversations();
+  session.saveSession('bob', 'd.e.f'); page.onShow();
+  s.requests[0].success({ statusCode: 200, data: [{ id: conversationId, title: '私密历史' }] }); await history;
+  assert.deepEqual(page.data.conversations, []);
+  const restored = page.restoreConversation(conversationId), request = s.requests.at(-1);
+  session.saveSession('carol', 'g.h.i'); page.onShow();
+  request.success({ statusCode: 200, data: { conversation: { id: conversationId }, messages: [{ id: 1, role: 'user', content: '私密内容' }] } });
+  await restored;
+  assert.equal(page.data.messages.some(m => /私密/.test(m.content)), false);
+});
 
 function setup(t, handler) {
   const previous = {
@@ -31,6 +124,7 @@ function setup(t, handler) {
       modals.push(options);
     },
     switchTab() {},
+    navigateTo(options) { app.lastNavigation = options.url; },
     stopPullDownRefresh() {}
   };
   global.getApp = () => app;
@@ -52,6 +146,7 @@ function setup(t, handler) {
     load('pages/' + name + '/index.js');
     return page;
   }
+  load('config/deployment.js').allowDemo = true;
   return { storage, requests, modals, load, page, app };
 }
 
@@ -68,7 +163,7 @@ test('demo mode makes no implicit network requests and never calls mock replies 
 test('live mode requires a valid backend and refuses invalid or credential-bearing URLs', (t) => {
   const state = setup(t);
   const env = state.load('config/env.js');
-  assert.throws(() => env.saveSettings({ mode: 'live' }), /后端地址/);
+  assert.equal(env.saveSettings({ mode: 'live' }).mode, 'live');
   assert.throws(
     () => env.saveSettings({ apiBaseUrl: 'https://user:password@example.com' }),
     /有效/
@@ -85,7 +180,7 @@ test('live mode requires a valid backend and refuses invalid or credential-beari
 
 test('native requests match backend paths and attach a valid persistent anonymous UUID', async (t) => {
   const state = setup(t, (options) =>
-    options.success({ statusCode: 200, data: { answer: '真实接口返回' } })
+    options.success({ statusCode: 200, data: chatResponse('真实接口返回') })
   );
   state
     .load('config/env.js')
@@ -93,7 +188,7 @@ test('native requests match backend paths and attach a valid persistent anonymou
   const api = state.load('services/api.js');
   assert.equal((await api.chat('你好')).answer, '真实接口返回');
   const request = state.requests[0];
-  assert.equal(request.url, 'http://192.168.1.100:8080/assistant/chat');
+  assert.equal(request.url, 'http://192.168.1.100:8080/assistant/conversations/chat');
   assert.equal(request.method, 'POST');
   assert.deepEqual(request.data, { message: '你好' });
   assert.match(
@@ -174,8 +269,8 @@ test('an old chat response cannot overwrite a new environment', async (t) => {
   env.saveSettings({ mode: 'live', apiBaseUrl: 'https://b.example.com' });
   page.onShow();
   state.requests
-    .find((request) => request.url.endsWith('/assistant/chat'))
-    .success({ statusCode: 200, data: { answer: '旧服务器的回答' } });
+    .find((request) => request.url.endsWith('/assistant/conversations/chat'))
+    .success({ statusCode: 200, data: chatResponse('旧服务器的回答') });
   await pending;
   assert.equal(page.data.sending, false);
   assert.equal(
@@ -227,8 +322,8 @@ test('a reply arriving while avatar chat is collapsed is preserved when reopened
   assert.equal(page.data.chatOpen, true);
   page.closeChat();
   state.requests
-    .find((request) => request.url.endsWith('/assistant/chat'))
-    .success({ statusCode: 200, data: { answer: '我在这里，您慢慢说。' } });
+    .find((request) => request.url.endsWith('/assistant/conversations/chat'))
+    .success({ statusCode: 200, data: chatResponse('我在这里，您慢慢说。') });
   await pending;
   assert.equal(page.data.chatOpen, false);
   page.openChat();
@@ -503,8 +598,8 @@ test('records distinguish login, error, empty and report states without fabricat
     ]
   });
   page.showRecord({ currentTarget: { dataset: { index: 0 } } });
-  assert.equal(page.data.reportVisible, true);
-  assert.equal(page.data.selectedRecord.content.length, 4005);
+  assert.equal(state.app.lastNavigation, '/pages/report/index?id=r');
+  assert.equal(page.data.reportVisible, false);
   page.closeReport();
   assert.equal(page.data.selectedRecord, null);
 });
@@ -765,7 +860,7 @@ function voiceSetup(t) {
     .saveSettings({ mode: "live", apiBaseUrl: "http://192.168.1.2:8080" });
   const recorder = {
     start(options) {
-      assert.equal(options.format, "wav");
+      assert.equal(options.format, wx.getDeviceInfo?.().platform === 'devtools' ? 'wav' : 'aac');
       assert.equal(options.sampleRate, 16000);
       callbacks.Start();
     },
@@ -899,6 +994,55 @@ test('repairs the known 44-byte device WAV length error before upload', async (t
   assert.deepEqual(removed, ['/tmp/broken.wav', uploads[0].filePath]);
 });
 
+function adtsFixture(frames = 32) {
+  const data = new Uint8Array(frames * 12);
+  for (let offset = 0; offset < data.length; offset += 12)
+    data.set([0xff, 0xf1, 0x60, 0x40, 0x01, 0x9f, 0xfc, 1, 2, 3, 4, 5], offset);
+  return data.buffer;
+}
+
+test('native AAC becomes an editable draft without being treated as WAV', async t => {
+  const { state, voice, callbacks, uploads, fs } = voiceSetup(t);
+  wx.getDeviceInfo = () => ({platform:'ios'});
+  fs.readFile = o => o.success({data:adtsFixture()});
+  let draft = '';
+  await voice.start(value => {draft=value;});
+  const pending = callbacks.Stop({tempFilePath:'/tmp/recording.aac',duration:2000});
+  await new Promise(setImmediate);
+  assert.match(uploads[0].filePath, /\.aac$/);
+  uploads[0].success({statusCode:200,data:'{"transcription":"今天散步很开心"}'});
+  await pending;
+  assert.equal(draft,'今天散步很开心');
+  const file = await state.load('services/recorder').inspectRecording({tempFilePath:'/tmp/observation.aac'});
+  assert.equal(file.format,'aac');
+  assert.equal(file.duration,2048);
+});
+
+test('truncated and short AAC recordings are rejected before any upload', async t => {
+  const { state, fs, uploads }=voiceSetup(t), recorder=state.load('services/recorder');
+  fs.readFile=o=>o.success({data:adtsFixture(2)});
+  await assert.rejects(recorder.inspectRecording({tempFilePath:'/tmp/short.aac'}),/至少需要/);
+  fs.readFile=o=>o.success({data:adtsFixture().slice(0,-1)});
+  await assert.rejects(recorder.inspectRecording({tempFilePath:'/tmp/broken.aac'}),/不完整/);
+  assert.equal(uploads.length,0);
+});
+
+test('M4A container uses its real extension and observation upload preserves AAC format', async t => {
+  const { state, fs, uploads }=voiceSetup(t);
+  wx.env={USER_DATA_PATH:'/data'};
+  const data = Buffer.alloc(40);data.writeUInt32BE(24,0);data.write('ftypM4A ',4);
+  fs.readFile=o=>o.success({data:Uint8Array.from(data).buffer});
+  const copied=[];fs.copyFile=o=>{copied.push(o);o.success();};
+  const file = await state.load('services/recorder').inspectRecording({tempFilePath:'/tmp/device.wav',duration:2000});
+  assert.equal(file.format,'m4a');assert.match(file.path,/\.m4a$/);
+  state.load('services/session').saveSession('user','a.b.c');
+  const pending=state.load('services/api').uploadObservation('/tmp/observation.aac',true,()=>{},()=>true,'aac');
+  assert.match(uploads[0].filePath,/\.aac$/);
+  assert.equal(uploads[0].formData.consentAccepted,'true');
+  uploads[0].success({statusCode:200,data:'上传成功'});await pending;
+  assert.equal(copied.length,1);
+});
+
 test('interruption discards the recording and permits a subsequent recording', async (t) => {
   const { voice, callbacks, uploads } = voiceSetup(t);
   await voice.start(() => assert.fail('interrupted audio was delivered'));
@@ -988,8 +1132,8 @@ function speakingPage(t) {
     }
   };
   function reply(answer = '你好，今天过得怎么样？') {
-    const request = state.requests.findLast(r => r.url.endsWith('/assistant/chat'));
-    request.success({ statusCode: 200, data: { answer } });
+    const request = state.requests.findLast(r => r.url.endsWith('/assistant/conversations/chat'));
+    request.success({ statusCode: 200, data: chatResponse(answer) });
   }
   return { ...state, page, spoken, env, reply };
 }
@@ -1096,4 +1240,196 @@ test('successful synthesis plays consecutive chunks and removes both temporary f
   assert.equal(played, 2);
   callbacks.ended();
   assert.equal(voice.state, 'idle'); assert.equal(destroyed, 2); assert.equal(removed.length, 2);
+});
+
+test('iOS narration waits for mute-switch configuration before creating and playing audio', async t => {
+  const { voice } = voiceSetup(t);
+  wx.env = {USER_DATA_PATH:'/tmp'};
+  let applyOptions, muted = true, created = 0, played = 0;
+  wx.setInnerAudioOption = options => {
+    assert.equal(options.obeyMuteSwitch, false);
+    assert.equal(options.speakerOn, true);
+    applyOptions = () => {muted=false;options.success();};
+  };
+  wx.request = o => {o.success({statusCode:200,data:new ArrayBuffer(200)});return {};};
+  wx.getFileSystemManager = () => ({writeFile:o=>o.success(),unlink() {}});
+  wx.createInnerAudioContext = () => {
+    created++;
+    let onPlay;
+    return {volume:0, autoplay:true,onPlay:fn=>{onPlay=fn;},onEnded() {},onError() {},
+      play() { assert.equal(muted,false);assert.equal(this.volume,1);assert.equal(this.autoplay,false);played++;onPlay(); },
+      stop() {},destroy() {}};
+  };
+  const pending=voice.speak('现在可以朗读了');
+  await new Promise(setImmediate);
+  assert.equal(created,0);
+  assert.equal(voice.state,'synthesizing');
+  applyOptions();await pending;
+  assert.equal(played,1);
+  assert.equal(voice.state,'playing');
+  voice.cancel();
+});
+
+test('cancel while configuring speaker never creates a late audio player', async t => {
+  const { voice, removed }=voiceSetup(t);
+  wx.env={USER_DATA_PATH:'/tmp'};
+  let option;
+  wx.setInnerAudioOption=o=>{option=o;};
+  wx.request=o=>{o.success({statusCode:200,data:new ArrayBuffer(200)});return {};};
+  wx.getFileSystemManager=()=>({writeFile:o=>o.success(),unlink:o=>removed.push(o.filePath)});
+  wx.createInnerAudioContext=()=>assert.fail('cancelled narration started');
+  const pending=voice.speak('这段应该取消');
+  await new Promise(setImmediate);
+  voice.cancel();option.success();await pending;
+  assert.equal(voice.state,'idle');
+  assert.ok(removed.length>0);
+});
+
+test('speaker setup failure reports an error without claiming playback started', async t => {
+  const { voice }=voiceSetup(t), toasts=[];
+  wx.env={USER_DATA_PATH:'/tmp'};
+  wx.showToast=o=>toasts.push(o.title);
+  wx.setInnerAudioOption=o=>o.fail({errMsg:'audio option failed'});
+  wx.request=o=>{o.success({statusCode:200,data:new ArrayBuffer(200)});return {};};
+  wx.getFileSystemManager=()=>({writeFile:o=>o.success(),unlink() {}});
+  wx.createInnerAudioContext=()=>assert.fail('player created before output was configured');
+  await voice.speak('输出设置失败');
+  assert.equal(voice.state,'idle');
+  assert.match(toasts[0],/无法设置声音输出/);
+});
+
+test('older clients without global audio settings use per-player mute compatibility', t => {
+  const s=setup(t);
+  wx.createInnerAudioContext=()=>({volume:0,obeyMuteSwitch:true,autoplay:true});
+  const player=s.load('services/audio-output').createAudioContext();
+  assert.equal(player.obeyMuteSwitch,false);
+  assert.equal(player.volume,1);
+  assert.equal(player.autoplay,false);
+});
+
+
+test('audio list reuses tab visits, preserves rows during refresh and invalidates on account change', async (t) => {
+  const state = setup(t, request => request.success({ statusCode: 200, data: [{ id: 1, filePath: 'one.wav' }] }));
+  state.load('config/env.js').saveSettings({ mode: 'live', apiBaseUrl: 'https://example.test' });
+  const sessions = state.load('services/session.js');
+  sessions.saveSession('first', 'first.test.token');
+  const page = state.page('records');
+  await page.loadAudios(false);
+  assert.equal(page.data.audios.length, 1);
+  for (let i = 0; i < 15; i++) await page.loadAudios(false);
+  assert.equal(state.requests.length, 1);
+  let pending;
+  wx.request = request => { pending = request; };
+  const refreshing = page.loadAudios();
+  assert.equal(page.data.audioLoading, false);
+  assert.equal(page.data.audios.length, 1);
+  pending.success({ statusCode: 200, data: [] });
+  await refreshing;
+  sessions.saveSession('second', 'second.test.token');
+  const changed = page.loadAudios(false);
+  assert.deepEqual(page.data.audios, []);
+  assert.equal(pending.header.Authorization, 'Bearer second.test.token');
+  pending.success({ statusCode: 200, data: [] });
+  await changed;
+});
+
+test('a late audio response never exposes the previous account recordings', async (t) => {
+  const state = setup(t);
+  state.load('config/env.js').saveSettings({ mode: 'live', apiBaseUrl: 'https://example.test' });
+  const sessions = state.load('services/session.js');
+  sessions.saveSession('first', 'first.test.token');
+  const page = state.page('records');
+  const old = page.loadAudios(false), first = state.requests.at(-1);
+  sessions.saveSession('second', 'second.test.token');
+  const next = page.loadAudios(false), second = state.requests.at(-1);
+  second.success({ statusCode: 200, data: [{ id: 2, filePath: 'second.wav' }] });
+  await next;
+  first.success({ statusCode: 200, data: [{ id: 1, filePath: 'first.wav' }] });
+  await old;
+  assert.deepEqual(page.data.audios.map(a => a.id), [2]);
+});
+
+
+test('normal builds migrate saved demo mode and never return offline sample chat or records', async t => {
+  const state = setup(t, request => request.success({ statusCode: 503, data: { message: '服务暂不可用' } }));
+  state.load('config/deployment.js').allowDemo = false;
+  state.storage.set('yisheng.mp.settings.v1', { mode: 'demo', apiBaseUrl: 'https://example.test', largeText: true });
+  const env = state.load('config/env.js');
+  assert.deepEqual(env.getSettings(), { mode: 'live', apiBaseUrl: 'https://example.test', largeText: true });
+  const api = state.load('services/api.js');
+  await assert.rejects(api.chat('你好'), /服务暂不可用/);
+  await assert.rejects(api.listRecords(), /登录/);
+  assert.equal(env.getSettings().mode, 'live');
+  assert.equal(state.requests.length, 1);
+  env.saveSettings({ mode: 'demo', apiBaseUrl: 'https://example.test', largeText: true });
+  assert.equal(env.getSettings().mode, 'live');
+});
+
+test('missing production endpoint reports an error while reading preferences remain usable', async t => {
+  const state = setup(t);
+  state.load('config/deployment.js').allowDemo = false;
+  const env = state.load('config/env.js');
+  assert.equal(env.getSettings().mode, 'live');
+  const profile = state.page('profile'); profile.onShow();
+  profile.onTextChange({ detail: { value: true } });
+  assert.equal(env.getSettings().largeText, true);
+  assert.equal(profile.saveConfig(), false);
+  await assert.rejects(state.load('services/api.js').chat('你好'), /后端地址/);
+  assert.equal(state.requests.length, 0);
+  profile.onModeChange({ detail: { value: false } });
+  assert.equal(profile.data.mode, 'live');
+});
+
+test('manual reconnect bypasses the failure cache and restores the verified service status', async t => {
+  let offline = true;
+  const state = setup(t, r => offline ? r.fail({errMsg:'request:fail connection refused'}) : r.success({statusCode:200,data:r.url.endsWith('/actuator/health')?{status:'UP'}:{service:'yisheng-backend',modelConfigured:true}}));
+  state.load('config/deployment.js').allowDemo = false;
+  state.load('config/env.js').saveSettings({apiBaseUrl:'https://example.test'});
+  const page = state.page('companion');page.onShow();await page.refreshConnection();
+  assert.equal(page.data.connection,'unavailable');
+  const before = state.requests.length;await page.refreshConnection();assert.equal(state.requests.length,before);
+  offline = false;await page.retryConnection();assert.equal(page.data.connection,'connected');
+  assert.equal(page.data.mode,'live');
+});
+
+
+test('report detail loads structured results and preserves unknown risk without a score', async (t) => {
+  const state = setup(t);
+  state.load('config/env.js').saveSettings({mode:'live',apiBaseUrl:'https://example.com'});
+  state.load('services/session.js').saveSession('account','aaa.bbb.ccc');
+  const page=state.page('report');
+  const id='00000000-0000-0000-0000-000000000001';
+  page.onLoad({id});page.onShow();
+  state.requests.at(-1).success({statusCode:200,data:{taskId:id,status:'COMPLETED',progress:100,
+    result:{report:'摘要\n真实返回的观察文字',transcription:'测试讲述',riskLevel:'INCONCLUSIVE',riskScore:null,qualityPassed:true},links:{}}});
+  await new Promise(r=>setImmediate(r));
+  assert.equal(page.data.result.riskScore,null);
+  assert.equal(page.data.result.transcription,'测试讲述');
+  assert.equal(page.data.task.active,false);
+  assert.deepEqual(page.data.paragraphs,['摘要','真实返回的观察文字']);
+  page.onUnload();
+});
+
+test('report response cannot expose a previous account after switching session', async (t) => {
+  const state=setup(t);
+  state.load('config/env.js').saveSettings({mode:'live',apiBaseUrl:'https://example.com'});
+  const session=state.load('services/session.js');session.saveSession('first','aaa.bbb.ccc');
+  const page=state.page('report');const id='00000000-0000-0000-0000-000000000001';
+  page.onLoad({id});page.onShow();const old=state.requests.at(-1);
+  session.saveSession('second','ddd.eee.fff');
+  old.success({statusCode:200,data:{taskId:id,status:'COMPLETED',result:{report:'first account private data'}}});
+  await new Promise(r=>setImmediate(r));
+  assert.equal(page.data.result,null);page.onUnload();
+});
+
+test('report PDF download rejects foreign links and retry carries idempotency header', async (t) => {
+  const state=setup(t,o=>o.success({statusCode:202,data:{}}));
+  state.load('config/env.js').saveSettings({mode:'live',apiBaseUrl:'https://example.com'});
+  state.load('services/session.js').saveSession('first','aaa.bbb.ccc');
+  const api=state.load('services/api.js');
+  await assert.rejects(api.downloadReport({links:{pdf:'https://other.example/private.pdf'}}));
+  assert.equal(state.requests.length,0);
+  await api.retryScreening('00000000-0000-0000-0000-000000000001');
+  assert.match(state.requests[0].header['Idempotency-Key'],/^retry-/);
+  assert.equal(state.requests[0].header.Authorization,'Bearer aaa.bbb.ccc');
 });

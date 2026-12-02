@@ -8,7 +8,7 @@ const { version } = require('../../config/product');
 
 Page({
   data: {
-    mode: 'demo',
+    mode: 'live',
     largeText: false,
     apiBaseUrl: '',
     username: '',
@@ -26,7 +26,7 @@ Page({
     connectionHint: '',
     connectionErrorDetail: '',
     deviceBaseUrl: '',
-    savedMode: 'demo',
+    savedMode: 'live',
     hasChanges: false,
     passwordVisible: false,
     logoutVisible: false,
@@ -55,7 +55,7 @@ Page({
       statusArea: '',
       statusError: false,
       busy: false,
-      connectionExpanded: !config.apiBaseUrl,
+      connectionExpanded: false,
       savedMode: config.mode,
       hasChanges: false,
       passwordVisible: false,
@@ -132,6 +132,7 @@ Page({
     this.setData({ confirmPassword: event.detail.value });
   },
   onModeChange(event) {
+    if (deployment.allowDemo !== true) return;
     if (this.data.busy) return;
     this.setData({
       mode: event.detail.value ? 'live' : 'demo',
@@ -152,6 +153,8 @@ Page({
     if (this.data.busy) return false;
     try {
       const before = environmentKey();
+      if (this.data.mode === 'live' && !normalizeBaseUrl(this.data.apiBaseUrl))
+        throw new Error('请先填写服务地址');
       const config = saveSettings(this.data);
       if (before !== environmentKey()) getApp().globalData.chat = null;
       const session = config.mode === 'live' ? getSession() : null;

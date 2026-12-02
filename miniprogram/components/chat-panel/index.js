@@ -10,18 +10,29 @@ Component({
     messages: Array,
     value: String,
     sending: Boolean,
+    restoring: Boolean,
+    conversationError: String,
+    historyOpen: Boolean,
+    conversations: Array,
+    historyLoading: Boolean,
+    historyError: String,
     scrollTarget: String,
     mode: String
   },
   data: { sendDisabled: true },
   observers: {
-    'sending, value, voiceState'(sending, value, voiceState) {
+    'sending, value, voiceState, restoring, conversationError, historyOpen'(sending, value, voiceState, restoring, error, historyOpen) {
       const voiceBusy = !['idle', 'playing', 'synthesizing', 'paused'].includes(voiceState);
-      const sendDisabled = sending || !value || voiceBusy;
+      const sendDisabled = !!(sending || !value || voiceBusy || restoring || error || historyOpen);
       if (sendDisabled !== this.data.sendDisabled) this.setData({ sendDisabled });
     }
   },
   methods: {
+    newConversation() { this.triggerEvent('newconversation'); },
+    history() { this.triggerEvent('history'); },
+    closeHistory() { this.triggerEvent('closehistory'); },
+    chooseConversation(event) { this.triggerEvent('chooseconversation', { id: event.currentTarget.dataset.id }); },
+    retryConversation() { this.triggerEvent('retryconversation'); },
     autoReadChange(event) {
       this.triggerEvent('autoread', { value: event.detail.value });
     },

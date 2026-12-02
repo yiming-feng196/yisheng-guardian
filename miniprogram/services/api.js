@@ -5,12 +5,13 @@ const { getSession, saveSession } = require('./session');
 const CONSENT_VERSION = 'voice-screening-consent-v1';
 const TASK_TYPE = 'NATURAL_SPEECH';
 
-async function uploadObservation(filePath, consentAccepted, onProgress, isCurrent) {
+async function uploadObservation(filePath, consentAccepted, onProgress, isCurrent, format = 'wav') {
   if (getSettings().mode !== 'live' || !consentAccepted || !filePath) {
     throw new Error('请在接口联调模式中确认知情同意并完成录音');
   }
-  const result = await withAudioExtension(filePath, 'wav', (path) => isCurrent() && request({
-    path: '/audio/upload', auth: 'required', filePath: path, onProgress,
+  if (!['wav', 'aac', 'm4a'].includes(format)) throw new Error('不支持这段观察录音的格式，请在手机重新录制');
+  const result = await withAudioExtension(filePath, format, (path) => isCurrent() && request({
+    path: '/audio/upload', auth: 'required', filePath: path, onProgress, timeout: 120000,
     data: { imageName: 'test.jpg', consentAccepted: 'true', consentVersion: CONSENT_VERSION, taskType: TASK_TYPE }
   }));
   if (typeof result !== 'string' || result.trim() !== '上传成功') {
@@ -120,18 +121,7 @@ function chat(message) {
       answer: '这是界面演示回复，尚未调用 AI。连接真实服务后，小忆才能继续和您聊天。'
     });
   }
-  // A single-turn interface establishes connectivity before the SSE migration.
-  return request({
-    path: '/assistant/chat',
-    method: 'POST',
-    auth: false,
-    timeout: 120000,
-    data: { message: value }
-  }).then((result) => {
-    if (!result || typeof result.answer !== 'string' || !result.answer.trim())
-      throw new Error('后端未返回有效回答');
-    return result;
-  });
+  return require('./conversations').sendConversation(value);
 }
 
 function login(username, password) {
@@ -221,7 +211,26 @@ function getBackendStatus() {
     });
 }
 
+
+function taskPath(id) {
+  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) throw new Error('无效的观察任务编号');
+  return '/api/v1/screenings/' + id;
+}
+function getScreening(id) { return request({path:taskPath(id), auth:'required'}); }
+function cancelScreening(id) { return request({path:taskPath(id), method:'DELETE', auth:'required'}); }
+function retryScreening(id) {
+  return request({path:taskPath(id)+'/retry',method:'POST',auth:'required',
+    header:{'Idempotency-Key':'retry-'+id+'-'+Date.now()}});
+}
+function downloadReport(task) {
+  const path = task?.links?.pdf;
+  if (typeof path !== 'string' || !/^\/audio\/pdf\/[a-z0-9_-]+\.pdf$/i.test(path))
+    return Promise.reject(new Error('报告文件尚未生成'));
+  return request({path, auth:'required', download:true});
+}
+
 module.exports = {
+  getScreening, cancelScreening, retryScreening, downloadReport,
   checkConnection, getBackendStatus, chat, login, register, listRecords,
   transcribe, synthesizeSpeech, uploadObservation, listAudios, startAnalysis, removeAudio, downloadAudio
 };

@@ -31,6 +31,7 @@ function request(options) {
           ...(uploading ? {} : { 'Content-Type': 'application/json' }),
           'X-Assistant-Client-Id': getClientId()
         },
+        options.header || {},
         session ? { Authorization: 'Bearer ' + session.token } : {}
       ),
       success(response) {

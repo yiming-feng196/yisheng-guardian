@@ -2,7 +2,7 @@
 
 在仓库根目录运行 `start-local.cmd`。它在后台启动 Spring Boot（8080）和只监听本机的 Redis（6380），并配置小程序的本机地址。进程、工具和日志在 `.runtime/`；H2 文件数据库在 `data/runtime/local-db/`。这些运行数据不会提交到仓库。
 
-本配置是显式启用的 `local-native` 开发配置，常规 MySQL 部署继续使用 `application.yml` 和原 Compose 文件。异步语音筛查、Python 转写和数字人视频服务不由这个启动入口运行。
+本配置是显式启用的 `local-native` 开发配置，常规 MySQL 部署继续使用 `application.yml` 和原 Compose 文件。本机观察任务默认使用数据库队列，由后台依次调用本机语音服务进行质量检查、转写与模型观察，并保存文字报告和 PDF。服务重启后，排队任务继续处理；被中断的任务可在报告页重新分析。生产环境继续使用原 RabbitMQ 工作流。
 
 ## 模型与地址
 
@@ -13,6 +13,8 @@
 `miniprogram/config/deployment.js` 是不含密钥的开发地址模板。脚本生成的机器地址不应提交。首次本机部署会迁移旧的演示/服务器配置，随后用户手动选择演示模式仍会保留。
 
 ## 启停与验证
+
+手机录音使用 AAC/M4A，观察上传后由本机语音服务转换并校验为 PCM WAV。更新需要同时替换小程序、Java 后端与语音服务。部署参数和验证范围见 [手机录音兼容](mobile-audio-compatibility.md)。
 
 - 停止：`powershell -NoProfile -ExecutionPolicy Bypass -File .\stop-local.ps1`。仅操作此项目记录的进程。
 - 后端源码变更后：先停止，再执行 `start-local.cmd -Build`。

@@ -3,6 +3,13 @@ const { getSettings, environmentKey } = require('../../config/env');
 const { chat, getBackendStatus } = require('../../services/api');
 const { syncTab, windowInfo, keyboardInset } = require('../../utils/ui');
 const { getAutoRead, saveAutoRead } = require('../../config/voice');
+const { conversationIdentity, activeConversation, selectConversation, newConversation,
+  listConversations, loadConversation } = require('../../services/conversations');
+
+function greeting() {
+  return [{ id: 'greeting', role: 'assistant',
+    content: '今天想聊些什么？可以聊聊生活、心情，也可以从一个小故事开始。' }];
+}
 
 Page({
   data: {
@@ -11,17 +18,23 @@ Page({
     voiceSeconds: 0,
     autoRead: true,
     speakingId: '',
-    mode: 'demo',
+    mode: 'live',
     largeText: false,
     input: '',
     messages: [],
     sending: false,
+    restoring: false,
+    conversationError: '',
+    historyOpen: false,
+    conversations: [],
+    historyError: '',
+    historyLoading: false,
     scrollTarget: '',
     chatOpen: false,
     chatWasOpened: false,
     inputFocused: false,
-    connection: 'demo',
-    connectionLabel: '演示模式',
+    connection: 'checking',
+    connectionLabel: '连接中',
     modelConfigured: null,
     navSpace: 82,
     keyboardHeight: 0,
@@ -37,27 +50,26 @@ Page({
         );
       });
     const config = getSettings();
-    const key = environmentKey();
+    const key = conversationIdentity();
     const patch = { mode: config.mode, largeText: config.largeText, pageActive: true, autoRead: getAutoRead() };
     if (key !== this._environment) {
       this._voice.cancel();
       this._environment = key;
+      this._restoreId = '';
       this._requestId = (this._requestId || 0) + 1;
       const cached = getApp().globalData.chat;
       const messages =
         cached && cached.key === key
           ? cached.messages
-          : [
-              {
-                id: 'greeting',
-                role: 'assistant',
-                content: '今天想聊些什么？可以聊聊生活、心情，也可以从一个小故事开始。'
-              }
-            ];
+          : greeting();
       Object.assign(patch, {
         messages,
         input: '',
         sending: false,
+        restoring: false,
+        conversationError: '',
+        historyOpen: false,
+        conversations: [],
         scrollTarget: '',
         chatOpen: false,
         chatWasOpened: false,
@@ -72,6 +84,9 @@ Page({
       wx.onKeyboardHeightChange(this._keyboardListener);
     }
     this.refreshConnection();
+    if (config.mode === 'live' && activeConversation() &&
+        (!getApp().globalData.chat || getApp().globalData.chat.key !== key))
+      this.restoreConversation(activeConversation());
   },
   onHide() {
     this._autoReadGeneration = (this._autoReadGeneration || 0) + 1;
@@ -122,11 +137,84 @@ Page({
     if (this._voice) this._voice.cancel();
     this._requestId = (this._requestId || 0) + 1;
     this._connectionVersion = (this._connectionVersion || 0) + 1;
+    this._historyVersion = (this._historyVersion || 0) + 1;
   },
-  async refreshConnection() {
+  async restoreConversation(id) {
+    if (this.data.sending) return;
+    this._restoreId = id;
+    const identity = conversationIdentity();
+    const version = this._requestId = (this._requestId || 0) + 1;
+    this._voice?.cancel();
+    this.setData({ restoring: true, conversationError: '', historyOpen: false, messages: [] });
+    try {
+      const detail = await loadConversation(id);
+      if (identity !== conversationIdentity() || version !== this._requestId) return;
+      selectConversation(id);
+      const messages = detail.messages.length ? detail.messages : greeting();
+      this.setData({ messages, input: '', scrollTarget: messages[messages.length - 1].id });
+      getApp().globalData.chat = { key: identity, messages };
+      if (detail.conversation.generating)
+        this.setData({ conversationError: '上一条消息仍在生成，请稍后点击“重新读取”。' });
+    } catch (error) {
+      if (identity === conversationIdentity() && version === this._requestId)
+        this.setData({ conversationError: '无法读取对话：' + error.message });
+    } finally {
+      if (identity === conversationIdentity() && version === this._requestId)
+        this.setData({ restoring: false });
+    }
+  },
+  retryConversation() {
+    if (this._restoreId || activeConversation()) return this.restoreConversation(this._restoreId || activeConversation());
+    return this.showConversations();
+  },
+  startNewConversation() {
+    if (this.data.sending || this.data.restoring) return;
+    const reset = () => {
+      this._requestId = (this._requestId || 0) + 1;
+      this._voice?.cancel();
+      newConversation();
+      this._restoreId = '';
+      const messages = greeting();
+      this.setData({ messages, input: '', conversationError: '', historyOpen: false,
+        scrollTarget: '', chatOpen: true, chatWasOpened: true, replyPresented: false });
+      getApp().globalData.chat = { key: conversationIdentity(), messages };
+    };
+    if (this.data.input.trim()) {
+      wx.showModal({ title: '开始新对话', content: '当前未发送的内容将清空，已有对话会保留在历史中。',
+        success: result => { if (result.confirm) reset(); } });
+    } else reset();
+  },
+  async showConversations() {
+    if (this.data.sending || this.data.restoring) return;
+    this._voice?.cancel();
+    this.dismissKeyboard();
+    const identity = conversationIdentity();
+    const version = this._historyVersion = (this._historyVersion || 0) + 1;
+    this.setData({ historyOpen: true, chatOpen: true, historyLoading: true, historyError: '', conversations: [] });
+    try {
+      const conversations = await listConversations();
+      if (identity === conversationIdentity() && version === this._historyVersion)
+        this.setData({ conversations });
+    } catch (error) {
+      if (identity === conversationIdentity() && version === this._historyVersion)
+        this.setData({ historyError: error.message });
+    } finally {
+      if (identity === conversationIdentity() && version === this._historyVersion)
+        this.setData({ historyLoading: false });
+    }
+  },
+  closeHistory() {
+    this._historyVersion = (this._historyVersion || 0) + 1;
+    this.setData({ historyOpen: false, historyLoading: false });
+  },
+  chooseConversation(event) {
+    const id = event.detail.id;
+    if (this.data.conversations.some(item => item.id === id)) return this.restoreConversation(id);
+  },
+  async refreshConnection(force = false) {
     const key = environmentKey();
     if (this._connectionCheck && this._connectionCheck.key === key) return this._connectionCheck.promise;
-    if (this._connectionKey === key && this._connectionResult && this._connectionResult.key === key &&
+    if (!force && this._connectionKey === key && this._connectionResult && this._connectionResult.key === key &&
         Date.now() < this._connectionResult.expires) return;
     const version = (this._connectionVersion || 0) + 1;
     this._connectionVersion = version;
@@ -138,7 +226,7 @@ Page({
         this.setData({ connection: 'demo', connectionLabel: '演示模式', modelConfigured: null });
       return;
     }
-    if (this._connectionKey !== key) {
+    if (force || this._connectionKey !== key) {
       this._connectionKey = key;
       this.setData({ connection: 'checking', connectionLabel: '连接中', modelConfigured: null });
     }
@@ -179,6 +267,9 @@ Page({
       }
     }
   },
+  retryConnection() {
+    return this.refreshConnection(true);
+  },
   onInput(event) {
     this.setData({ input: event.detail.value });
   },
@@ -205,12 +296,12 @@ Page({
     wx.switchTab({ url: '/pages/profile/index' });
   },
   onQuickTopic(event) {
-    if (this.data.sending) return;
+    if (this.data.sending || this.data.restoring || this.data.conversationError) { this.openChat(); return; }
     this.setData({ input: event.currentTarget.dataset.message });
     this.sendMessage();
   },
   onVoice() {
-    if (this.data.sending) return;
+    if (this.data.sending || this.data.restoring || this.data.historyOpen || this.data.conversationError) return;
     if (this.data.voiceState === 'recording') {
       this._voice.stopRecording();
       return;
@@ -269,7 +360,7 @@ Page({
     return pending;
   },
   async sendMessage() {
-    if (this.data.sending) return;
+    if (this.data.sending || this.data.restoring || this.data.historyOpen || this.data.conversationError) return;
     if (
       this.data.voiceState &&
       !['idle', 'synthesizing', 'playing', 'paused'].includes(this.data.voiceState)
@@ -286,7 +377,7 @@ Page({
     this.dismissKeyboard();
     if (this._voice && ['synthesizing', 'playing', 'paused'].includes(this.data.voiceState))
       this._voice.cancel();
-    const key = environmentKey();
+    const key = conversationIdentity();
     const requestId = (this._requestId || 0) + 1;
     this._requestId = requestId;
     const id = 'message-' + Date.now() + '-' + requestId;
@@ -304,7 +395,8 @@ Page({
     let replyToRead;
     try {
       const result = await chat(value);
-      if (requestId !== this._requestId || key !== environmentKey()) return;
+      if (requestId !== this._requestId || key !== conversationIdentity()) return;
+      this._restoreId = result.conversation?.id || '';
       const replyId = id + '-reply';
       const next = messages.concat({
         id: replyId,
@@ -328,7 +420,7 @@ Page({
       getApp().globalData.chat = { key, messages: next };
       replyToRead = next[next.length - 1];
     } catch (error) {
-      if (requestId !== this._requestId || key !== environmentKey()) return;
+      if (requestId !== this._requestId || key !== conversationIdentity()) return;
       this.setData({
         messages: messages.concat({
           id: id + '-error',
@@ -337,17 +429,18 @@ Page({
           content: error.message
         }),
         input: value,
+        conversationError: this.data.mode === 'live' ? '发送未确认，请重新读取或从历史对话查看结果。' : '',
         scrollTarget: id + '-error'
       });
     } finally {
-      if (requestId === this._requestId && key === environmentKey())
+      if (requestId === this._requestId && key === conversationIdentity())
         this.setData({ sending: false });
     }
     if (
       replyToRead &&
       autoReadGeneration === this._autoReadGeneration &&
       requestId === this._requestId &&
-      key === environmentKey() &&
+      key === conversationIdentity() &&
       this.data.mode === 'live' &&
       this.data.autoRead &&
       this.data.pageActive &&

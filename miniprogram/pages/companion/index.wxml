@@ -33,6 +33,10 @@
     </view>
     <text class="identity-subtitle">你的认知健康陪伴助手</text>
   </view>
+  <view wx:if="{{connection === 'unavailable'}}" class="connection-retry" aria-role="status">
+    <text>暂时无法连接服务</text>
+    <button class="btn btn-plain" bindtap="retryConnection">重新连接</button>
+  </view>
   <view class="human-stage" bindtap="dismissKeyboard">
     <digital-human
       state="{{sending ? 'thinking' : inputFocused ? 'input' : replyPresented ? 'responding' : connection === 'unavailable' ? 'error' : 'idle'}}"
@@ -40,7 +44,7 @@
       compact="{{chatOpen}}"
     />
   </view>
-  <view wx:if="{{!chatOpen}}" class="home-actions {{chatWasOpened ? 'motion-enter' : ''}}">
+  <view wx:if="{{!chatOpen}}" class="home-actions">
     <view class="greeting glass-surface">
       <view class="greeting-accent"></view>
       <view>
@@ -82,6 +86,17 @@
       messages="{{messages}}"
       value="{{input}}"
       sending="{{sending}}"
+      restoring="{{restoring}}"
+      conversation-error="{{conversationError}}"
+      history-open="{{historyOpen}}"
+      conversations="{{conversations}}"
+      history-loading="{{historyLoading}}"
+      history-error="{{historyError}}"
+      bindnewconversation="startNewConversation"
+      bindhistory="showConversations"
+      bindclosehistory="closeHistory"
+      bindchooseconversation="chooseConversation"
+      bindretryconversation="retryConversation"
       scroll-target="{{scrollTarget}}"
       mode="{{mode}}"
       voice-state="{{voiceState}}"

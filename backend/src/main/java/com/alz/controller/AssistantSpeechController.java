@@ -26,7 +26,7 @@ import java.util.UUID;
 public class AssistantSpeechController {
 
     private static final long MAX_AUDIO_BYTES = 25L * 1024L * 1024L;
-    private static final Set<String> ALLOWED_EXTENSIONS = Set.of("wav", "webm", "ogg", "mp3", "m4a", "mp4");
+    private static final Set<String> ALLOWED_EXTENSIONS = Set.of("wav", "aac", "webm", "ogg", "mp3", "m4a", "mp4");
 
     private final SpeechTranscriptionService transcriptionService;
     private final StoragePaths storagePaths;

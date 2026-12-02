@@ -9,18 +9,34 @@
     <view class="handle-mark {{expanded ? 'handle-mark--down' : ''}}"></view>
     <text wx:if="{{expanded}}">与小忆的对话</text>
   </button>
-  <view wx:if="{{expanded && mode === 'live'}}" class="speech-options">
+  <view wx:if="{{expanded && mode === 'live'}}" class="conversation-tools">
+    <button disabled="{{sending || restoring}}" bindtap="newConversation">新对话</button>
+    <button wx:if="{{!historyOpen}}" disabled="{{sending || restoring}}" bindtap="history">历史对话</button>
+    <button wx:else bindtap="closeHistory">返回对话</button>
+  </view>
+  <scroll-view wx:if="{{expanded && historyOpen}}" class="chat-history" scroll-y="{{true}}">
+    <text class="conversation-state" wx:if="{{historyLoading}}">正在读取历史对话…</text>
+    <view wx:elif="{{historyError}}" class="conversation-state"><text>{{historyError}}</text><button bindtap="history">重新读取</button></view>
+    <text class="conversation-state" wx:elif="{{!conversations.length}}">还没有历史对话，和小忆聊聊吧。</text>
+    <button wx:for="{{conversations}}" wx:key="id" class="conversation-row" data-id="{{item.id}}" bindtap="chooseConversation">
+      <text class="conversation-title">{{item.title}}</text>
+      <text class="conversation-time">{{item.timeLabel}} · {{item.turnCount}} 轮{{item.generating ? ' · 生成中' : ''}}</text>
+    </button>
+  </scroll-view>
+  <view wx:if="{{expanded && mode === 'live' && !historyOpen}}" class="speech-options">
     <text>自动朗读回复</text>
     <switch checked="{{autoRead}}" color="#168773" aria-label="自动朗读回复" bindchange="autoReadChange" />
   </view>
   <scroll-view
-    wx:if="{{expanded}}"
+    wx:if="{{expanded && !historyOpen}}"
     class="chat-history motion-enter"
     scroll-y="{{true}}"
     scroll-into-view="{{scrollTarget}}"
     scroll-with-animation="{{true}}"
   >
     <text wx:if="{{mode === 'demo'}}" class="chat-mode">演示回复 · 未调用 AI</text>
+    <text wx:if="{{restoring}}" class="conversation-state" aria-role="status">正在恢复对话…</text>
+    <view wx:elif="{{conversationError}}" class="conversation-state" aria-role="alert"><text>{{conversationError}}</text><button bindtap="retryConversation">重新读取</button></view>
     <view
       wx:for="{{messages}}"
       wx:key="id"
@@ -39,14 +55,15 @@
     </view>
   </scroll-view>
   <view wx:if="{{voiceState !== 'idle'}}" class="voice-feedback" aria-role="status"><text>{{voiceLabel}} {{voiceState === 'recording' ? voiceSeconds + ' 秒' : ''}}</text><button wx:if="{{voiceState === 'recording'}}" class="voice-cancel" bindtap="cancelVoice">取消</button></view>
-  <view class="composer {{mode === 'live' ? 'composer--voice' : ''}}">
-    <button wx:if="{{mode === 'live'}}" class="voice-button {{voiceState === 'recording' ? 'voice-button--active' : ''}}" disabled="{{sending}}" bindtap="voice" aria-label="{{voiceState === 'recording' ? '结束录音并转成文字' : voiceState !== 'idle' ? '取消语音操作' : '开始录音'}}">
+  <view wx:if="{{!historyOpen}}" class="composer {{mode === 'live' ? 'composer--voice' : ''}}">
+    <button wx:if="{{mode === 'live'}}" class="voice-button {{voiceState === 'recording' ? 'voice-button--active' : ''}}" disabled="{{sending || restoring || conversationError}}" bindtap="voice" aria-label="{{voiceState === 'recording' ? '结束录音并转成文字' : voiceState !== 'idle' ? '取消语音操作' : '开始录音'}}">
       <image class="voice-icon" wx:if="{{voiceState === 'idle'}}" src="/assets/icons/microphone.png" mode="aspectFit" />
       <text wx:else>{{voiceState === 'recording' ? '结束' : '取消'}}</text>
     </button>
     <input
       class="composer-input"
       value="{{value}}"
+      disabled="{{restoring}}"
       placeholder="和小忆说说话……"
       placeholder-class="input-placeholder"
       maxlength="500"

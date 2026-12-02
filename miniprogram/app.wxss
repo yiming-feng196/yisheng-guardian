@@ -13,6 +13,7 @@ page {
   --body-leading: 1.6;
   height: 100%;
   background: #dce6f5;
+  background-image: radial-gradient(ellipse at 85% 18%, #e5e5f5, transparent 65%), linear-gradient(155deg, #dce6f5, #e4eef9 60%, #f4e1dc);
   color: #142536;
   font-family:
     -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
@@ -63,7 +64,7 @@ label {
   z-index: -2;
   inset: 0;
   pointer-events: none;
-  background: #dce6f5;
+  background: radial-gradient(ellipse at 85% 18%, #e5e5f5, transparent 65%), linear-gradient(155deg, #dce6f5, #e4eef9 60%, #f4e1dc);
 }
 .scene-background::after {
   content: '';

@@ -6,7 +6,7 @@ const { discardFile } = require('../../services/recorder');
 const { presentRecord } = require('../../utils/records');
 Page({
   data: {
-    mode: 'demo',
+    mode: 'live',
     largeText: false,
     records: [],
     audios: [],
@@ -27,7 +27,7 @@ Page({
     this.setData({ mode: config.mode, largeText: config.largeText, reportVisible: false });
     syncTab(this, 2);
     this.loadRecords(false);
-    this.loadAudios();
+    this.loadAudios(false);
   },
   onHide() {
     this.stopAudio();
@@ -97,12 +97,15 @@ Page({
       if (isCurrent() && this.data.loading) this.setData({ loading: false });
     }
   },
-  async loadAudios() {
+  async loadAudios(force = true) {
     const key = environmentKey();
     const token = getSettings().mode === 'live' && getSession()?.token;
+    const changed = this._audioKey !== key || this._audioToken !== token;
+    if (!changed && this._audioListPending) return;
+    if (!changed && force === false && Date.now() < this._audioFreshUntil) return;
     const version = (this._audioListVersion || 0) + 1;
     this._audioListVersion = version;
-    if (this._audioKey !== key || this._audioToken !== token) {
+    if (changed) {
       this.stopAudio();
       this.setData({ audios: [], audioActionId: 0 });
     }
@@ -110,15 +113,24 @@ Page({
     this._audioToken = token;
     const current = () => this._audioListVersion === version && key === environmentKey()
       && token === getSession()?.token;
-    this.setData({ audioLoading: Boolean(token), audioError: '' });
+    this._audioFreshUntil = 0;
+    this.setData({ audioLoading: Boolean(token) && !this.data.audios.length, audioError: '' });
     if (!token) return;
     try {
-      const audios = await listAudios();
-      if (current()) this.setData({ audios });
+      const pending = listAudios();
+      this._audioListPending = pending;
+      const audios = await pending;
+      if (current()) {
+        this._audioFreshUntil = Date.now() + 15000;
+        this.setData({ audios });
+      }
     } catch (error) {
       if (current()) this.setData({ audioError: error.message });
     } finally {
-      if (this._audioListVersion === version) this.setData({ audioLoading: false });
+      if (this._audioListVersion === version) {
+        this._audioListPending = null;
+        if (this.data.audioLoading) this.setData({ audioLoading: false });
+      }
     }
   },
   stopAudio() {
@@ -159,7 +171,7 @@ Page({
       if (version !== this._audioVersion) { discardFile(file); return; }
       this._download = null;
       this._audioFile = file;
-      const audio = wx.createInnerAudioContext();
+      const audio = require('../../services/audio-output').createAudioContext();
       this._audio = audio;
       audio.onEnded(() => { if (version === this._audioVersion) this.stopAudio(); });
       audio.onError(fail);
@@ -172,7 +184,8 @@ Page({
     const item = this.data.audios[event.currentTarget.dataset.index];
     if (!item?.canAnalyze) return;
     await this.runAudioAction(item, async () => {
-      await startAnalysis(item.id);
+      const taskId = await startAnalysis(item.id);
+      wx.navigateTo({ url: '/pages/report/index?id=' + encodeURIComponent(taskId) });
       wx.showToast({ title: '已发起观察分析', icon: 'success' });
       await this.loadRecords();
     });
@@ -209,6 +222,10 @@ Page({
   showRecord(event) {
     const record = this.data.records[event.currentTarget.dataset.index];
     if (!record) return;
+    if (this.data.mode === 'live') {
+      wx.navigateTo({url:'/pages/report/index?id='+encodeURIComponent(record.id)});
+      return;
+    }
     this.setData({
       selectedRecord: Object.assign({}, record, {
         content: record.report || record.description || '该任务尚无可展示的报告。'

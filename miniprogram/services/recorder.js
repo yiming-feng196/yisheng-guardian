@@ -78,6 +78,37 @@ function repairPcmLength(buffer) {
   return true;
 }
 
+function compressedRecording(buffer, reportedDuration) {
+  const bytes = new Uint8Array(buffer);
+  if (bytes.length < 12 || bytes.length > MAX_FILE_BYTES) return null;
+  let format;
+  let duration = Number(reportedDuration);
+  if (new DataView(buffer).getUint32(4) === 0x66747970) {
+    const boxSize = new DataView(buffer).getUint32(0);
+    if (boxSize < 16 || boxSize > bytes.length) throw new Error('录音文件不完整');
+    format = 'm4a';
+  } else if (bytes[0] === 0xff && (bytes[1] & 0xf6) === 0xf0) {
+    const rates = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+    let offset = 0, seconds = 0;
+    while (offset < bytes.length) {
+      if (offset + 7 > bytes.length || bytes[offset] !== 0xff || (bytes[offset + 1] & 0xf6) !== 0xf0)
+        throw new Error('AAC 录音文件不完整，请重新录制');
+      const rate = rates[(bytes[offset + 2] >> 2) & 15];
+      const length = ((bytes[offset + 3] & 3) << 11) | (bytes[offset + 4] << 3) | (bytes[offset + 5] >> 5);
+      const headerLength = (bytes[offset + 1] & 1) ? 7 : 9;
+      if (!rate || length <= headerLength || offset + length > bytes.length)
+        throw new Error('AAC 录音文件不完整，请重新录制');
+      seconds += 1024 * ((bytes[offset + 6] & 3) + 1) / rate;
+      offset += length;
+    }
+    duration = Math.round(seconds * 1000);
+    format = 'aac';
+  } else return null;
+  if (!Number.isFinite(duration) || duration < 1000) throw new Error('录音至少需要 1 秒');
+  if (duration > MAX_DURATION_MS) throw new Error('录音不能超过 5 分钟');
+  return { duration, format };
+}
+
 function inspectRecording({ tempFilePath, fileSize, duration: reportedDuration }, { allowDevtoolsWebm = false } = {}) {
   return new Promise((resolve, reject) => {
     if (!tempFilePath || fileSize > MAX_FILE_BYTES) {
@@ -94,6 +125,19 @@ function inspectRecording({ tempFilePath, fileSize, duration: reportedDuration }
             if (!allowDevtoolsWebm) throw new Error('观察需要标准 WAV 录音，请在手机真机录制');
             if (reportedDuration < 1000) throw new Error('录音至少需要 1 秒');
             resolve({ path: tempFilePath, duration: reportedDuration, format: 'webm' });
+            return;
+          }
+          const compressed = compressedRecording(data, reportedDuration);
+          if (compressed) {
+            // 保留实际编码；后台解码后重新校验真实时长，不能改成 .wav 冒充 WAV。
+            if (tempFilePath.toLowerCase().endsWith('.' + compressed.format)) {
+              resolve({ path: tempFilePath, ...compressed });
+            } else {
+              const path = wx.env.USER_DATA_PATH + '/recording-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '.' + compressed.format;
+              fs.copyFile({ srcPath: tempFilePath, destPath: path,
+                success: () => resolve({ path, ...compressed }),
+                fail() { discardFile(path); reject(new Error('无法准备录音文件，请重新录制')); } });
+            }
             return;
           }
           const repaired = repairPcmLength(data);
@@ -151,7 +195,7 @@ function start(handlers, options = {}) {
   const manager = getRecorder();
   capture = { ...handlers, cancelled: false };
   try {
-    manager.start({ format: 'wav', duration: MAX_DURATION_MS, sampleRate: 16000, numberOfChannels: 1, encodeBitRate: 48000, ...options });
+    manager.start({ format: wx.getDeviceInfo?.().platform === 'devtools' ? 'wav' : 'aac', duration: MAX_DURATION_MS, sampleRate: 16000, numberOfChannels: 1, encodeBitRate: 48000, ...options });
   } catch (error) {
     capture = null;
     throw error;

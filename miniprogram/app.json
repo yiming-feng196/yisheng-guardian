@@ -3,7 +3,8 @@
     "pages/companion/index",
     "pages/observation/index",
     "pages/records/index",
-    "pages/profile/index"
+    "pages/profile/index",
+    "pages/report/index"
   ],
   "window": {
     "navigationBarTitleText": "忆声陪伴",

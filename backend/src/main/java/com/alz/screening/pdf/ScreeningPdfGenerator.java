@@ -49,7 +49,7 @@ public class ScreeningPdfGenerator {
                         fontBytes, PdfEncodings.IDENTITY_H,
                         PdfFontFactory.EmbeddingStrategy.FORCE_EMBEDDED);
                 document.setFont(font);
-                document.add(new Paragraph("阿尔茨海默病语音风险筛查报告"));
+                document.add(new Paragraph("忆声陪伴 · 认知健康观察报告"));
                 document.add(new Paragraph("任务编号: " + task.getId()));
                 document.add(new Paragraph("音频文件: " + task.getAudioName()));
                 document.add(new Paragraph("筛查状态: " + report.getScreeningStatus()));

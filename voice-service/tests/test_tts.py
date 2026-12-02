@@ -62,6 +62,23 @@ class SpeechTests(unittest.TestCase):
             for text in ['', '   ', '字' * 3001]:
                 self.assertEqual(client.post('/synthesize', json={'text': text}).status_code, 400)
 
+    def test_one_retry_discards_partial_audio_from_failed_attempt(self):
+        attempts = []
+        class Communicate:
+            def __init__(self, *args, **kwargs):
+                attempts.append(1)
+                self.attempt = len(attempts)
+            async def stream(self):
+                if self.attempt == 1:
+                    yield {'type': 'audio', 'data': b'broken-first-attempt'}
+                    raise TimeoutError('temporary')
+                yield {'type': 'audio', 'data': b'ID3' + b'\x00' * 200}
+        with patch.dict(sys.modules, {'edge_tts': types.SimpleNamespace(Communicate=Communicate)}):
+            result = worker.app.test_client().post('/synthesize', json={'text': '你好'})
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.data, b'ID3' + b'\x00' * 200)
+        self.assertEqual(len(attempts), 2)
+
 
 if __name__ == '__main__':
     unittest.main()

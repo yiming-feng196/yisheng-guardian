@@ -4,6 +4,7 @@ const { syncTab } = require('../../utils/ui');
 const { getSession } = require('../../services/session');
 const { uploadObservation, listAudios } = require('../../services/api');
 const recorder = require('../../services/recorder');
+const { createAudioContext } = require('../../services/audio-output');
 
 const CAPTURING = ['starting', 'recording', 'pausing', 'paused', 'resuming', 'stopping'];
 const LABELS = {
@@ -21,7 +22,7 @@ function clockText(ms) {
 
 Page({
   data: {
-    mode: 'demo',
+    mode: 'live',
     largeText: false,
     step: 0,
     consent: false,
@@ -74,6 +75,7 @@ Page({
     this.stopPlayback();
     if (this._file !== this._uploadFile) recorder.discardFile(this._file);
     this._file = '';
+    this._format = 'wav';
     this._beforeUpload = null;
     this._duration = 0;
     this._elapsed = 0;
@@ -159,6 +161,7 @@ Page({
       if (file.path !== result.tempFilePath) recorder.discardFile(result.tempFilePath);
       if (attempt !== this._attempt) { recorder.discardFile(file.path); return; }
       this._file = file.path;
+      this._format = file.format || 'wav';
       this._duration = Math.round(file.duration / 1000);
       this.setPhase('ready', { clock: clockText(file.duration), step: 2 });
     } catch (error) {
@@ -172,7 +175,7 @@ Page({
   togglePlayback() {
     if (this._playback) { this.stopPlayback(); return; }
     if (!this._file || ['uploading', 'reconciling'].includes(this.data.phase)) return;
-    const audio = wx.createInnerAudioContext();
+    const audio = createAudioContext();
     this._playback = audio;
     audio.src = this._file;
     audio.onEnded(() => { if (this._playback === audio) this.stopPlayback(); });
@@ -216,7 +219,7 @@ Page({
     try {
       await uploadObservation(file, this.data.consent, (progress) => {
         if (attempt === this._attempt && this.data.phase === 'uploading') this.setData({ progress });
-      }, () => attempt === this._attempt && getSession()?.token === owner);
+      }, () => attempt === this._attempt && getSession()?.token === owner, this._format || 'wav');
       if (attempt !== this._attempt || getSession()?.token !== owner) return;
       let match;
       try {

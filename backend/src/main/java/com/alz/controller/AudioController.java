@@ -21,6 +21,7 @@ import com.alz.service.ScreeningDataDeletionService;
 import com.alz.screening.api.ScreeningTaskResponse;
 import com.alz.screening.application.ScreeningTaskService;
 import com.alz.validation.AudioUploadValidator;
+import com.alz.validation.AudioUploadNormalizer;
 import com.itextpdf.io.font.PdfEncodings;
 import com.itextpdf.kernel.font.PdfFont;
 import com.itextpdf.kernel.font.PdfFontFactory;
@@ -68,6 +69,9 @@ public class AudioController {
     private AudioUploadValidator audioUploadValidator;
 
     @Autowired
+    private AudioUploadNormalizer audioUploadNormalizer;
+
+    @Autowired
     private StoragePaths storagePaths;
 
     @Autowired
@@ -97,6 +101,7 @@ public class AudioController {
 
         final int measuredDuration;
         try {
+            file = audioUploadNormalizer.normalize(file);
             measuredDuration = audioUploadValidator.validateAndMeasureDuration(file);
         } catch (IllegalArgumentException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);

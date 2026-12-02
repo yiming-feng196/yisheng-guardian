@@ -47,7 +47,12 @@ public class StringListJsonTypeHandler extends BaseTypeHandler<List<String>> {
             return List.of();
         }
         try {
-            return List.copyOf(OBJECT_MAPPER.readValue(json, STRING_LIST));
+            // H2 JSON 在 setString 后返回一层 JSON 字符串，兼容既有本机数据。
+            var node = OBJECT_MAPPER.readTree(json);
+            if (node.isTextual()) node = OBJECT_MAPPER.readTree(node.textValue());
+            if (!node.isArray()) throw new SQLException("筛查明细必须为数组");
+            for (var item : node) if (!item.isTextual()) throw new SQLException("筛查明细必须为文字");
+            return List.copyOf(OBJECT_MAPPER.readValue(node.toString(), STRING_LIST));
         } catch (JsonProcessingException exception) {
             throw new SQLException("无法解析筛查明细", exception);
         }

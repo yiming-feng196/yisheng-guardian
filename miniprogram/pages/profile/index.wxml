@@ -51,8 +51,8 @@
       {{authMode === 'register' ? '创建账号后，可保存和查看您的观察记录。' :
       '使用已有项目账号与密码。'}}
     </text>
-    <view wx:if="{{savedMode !== 'live'}}" class="auth-environment">
-      <text class="secondary">登录和注册需要连接真实服务。</text>
+    <view wx:if="{{!apiBaseUrl}}" class="auth-environment">
+      <text class="secondary">尚未配置服务地址，请先完成服务连接。</text>
       <button class="btn btn-secondary section-gap" bindtap="openConnection">去连接服务</button>
     </view>
     <text class="form-label">账号</text>
@@ -119,7 +119,7 @@
     <button
       class="btn btn-primary section-gap"
       loading="{{busy}}"
-      disabled="{{busy || savedMode !== 'live'}}"
+      disabled="{{busy || !apiBaseUrl}}"
       bindtap="submitAuth"
     >
       {{authMode === 'register' ? '创建账号' : '登录'}}
@@ -146,6 +146,17 @@
       bindselect="toggleConnection"
     />
     <view wx:if="{{connectionExpanded}}" class="connection-details motion-enter">
+      <text class="form-label">开发调试设置</text>
+      <text class="secondary">服务连接异常时，可在此检查地址或重新连接。</text>
+    <setting-row
+      icon="wifi"
+      label="连接测试"
+      detail="{{connectionTestLabel}}"
+      arrow="{{true}}"
+      disabled="{{busy}}"
+      bindselect="testConnection"
+    />
+
       <text class="form-label">后端服务地址</text>
       <input
         class="field"
@@ -157,7 +168,7 @@
         adjust-position="{{true}}"
       />
       <text class="secondary service-explanation">
-        真实服务支持文字问答与已有记录查询。录音与认知分析尚未开放。
+        支持文字交流、语音输入与朗读、观察录音上传及记录查询。分析结果以服务器实际返回为准。
       </text>
       <text class="secondary connection-guidance">{{connectionHint}}</text>
       <button
@@ -168,7 +179,7 @@
       >
         连接本机调试服务
       </button>
-      <text wx:if="{{deviceBaseUrl}}" class="secondary device-address" selectable="{{true}}">
+      <text wx:if="{{deviceBaseUrl}}" class="secondary device-address" user-select="{{true}}">
         手机地址：{{deviceBaseUrl}}
       </text>
       <button class="btn btn-secondary" disabled="{{busy}}" bindtap="saveConfig">保存设置</button>
@@ -190,46 +201,11 @@
       <text
         wx:if="{{connectionErrorDetail}}"
         class="secondary connection-native-error"
-        selectable="{{true}}"
+        user-select="{{true}}"
       >
         微信返回：{{connectionErrorDetail}}
       </text>
     </view>
-    <view class="setting-divider"></view>
-    <setting-row
-      icon="layers"
-      label="服务模式"
-      detail="{{hasChanges ? '有更改待保存' : savedMode === 'demo' ? '当前使用演示服务' : '当前使用真实服务'}}"
-    />
-    <view class="mode-segment" aria-role="group" aria-label="服务模式">
-      <button
-        class="segment-option {{mode === 'demo' ? 'segment-option--selected' : ''}}"
-        data-mode="demo"
-        disabled="{{busy}}"
-        aria-pressed="{{mode === 'demo'}}"
-        bindtap="onModeSelect"
-      >
-        演示服务
-      </button>
-      <button
-        class="segment-option {{mode === 'live' ? 'segment-option--selected' : ''}}"
-        data-mode="live"
-        disabled="{{busy}}"
-        aria-pressed="{{mode === 'live'}}"
-        bindtap="onModeSelect"
-      >
-        真实服务
-      </button>
-    </view>
-    <view class="setting-divider"></view>
-    <setting-row
-      icon="wifi"
-      label="连接测试"
-      detail="{{connectionTestLabel}}"
-      arrow="{{true}}"
-      disabled="{{busy}}"
-      bindselect="testConnection"
-    />
     <view class="setting-divider"></view>
     <setting-row
       icon="info"
@@ -264,7 +240,7 @@
     content="忆声陪伴 V{{version}}
 温柔陪伴，记录点滴。
 
-当前支持账号注册、登录、文字问答、语音转写、回复朗读与已有观察记录查询。语音功能需要连接语音服务。数字人为静态形象；实时 3D 和真实录音观察尚未开放。"
+支持账号注册登录、文字交流、语音转写与朗读、看图讲述录音、观察分析任务与完整报告查阅。观察信息仅供参考，不能替代专业诊断。"
     bindclose="closeAbout"
     bindconfirm="closeAbout"
   />

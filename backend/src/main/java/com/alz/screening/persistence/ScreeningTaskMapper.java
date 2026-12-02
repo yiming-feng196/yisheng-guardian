@@ -204,4 +204,15 @@ public interface ScreeningTaskMapper {
                              'RESULT_PERSISTING','PDF_QUEUED','PDF_GENERATING','RETRY_WAIT','CANCEL_REQUESTED')
             """)
     int countActiveByAudioName(@Param("audioName") String audioName, @Param("userId") Long userId);
+    @Select("SELECT id FROM screening_task WHERE status='QUEUED' ORDER BY requested_at LIMIT 1")
+    String nextLocalTask();
+
+    @Select("SELECT id FROM screening_task WHERE id=#{id} FOR UPDATE")
+    String lockLocalTask(String id);
+
+    @Update("UPDATE screening_task SET status='TRANSCRIBING',current_stage='TRANSCRIPTION',progress=10,started_at=NOW(3),updated_at=NOW(3) WHERE id=#{id} AND status='QUEUED'")
+    int claimLocalTask(String id);
+
+    @Update("UPDATE screening_task SET status='FAILED',error_code='LOCAL_RESTART',error_message='服务已重启，请重新发起分析',updated_at=NOW(3) WHERE status NOT IN ('QUEUED','COMPLETED','FAILED','CANCELLED')")
+    int recoverLocalTasks();
 }

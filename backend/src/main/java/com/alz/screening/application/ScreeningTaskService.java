@@ -39,6 +39,8 @@ public class ScreeningTaskService {
     private final PdfReportService pdfReportService;
     private final ScreeningEventFactory eventFactory;
     private final StoragePaths storagePaths;
+    @Value("${app.screening.local.enabled:false}")
+    private boolean localEnabled;
     private final boolean asyncEnabled;
     private final int maxActivePerUser;
     private final String modelVersion;
@@ -142,7 +144,7 @@ public class ScreeningTaskService {
                 "screening.requested.v1", task.getId(), userId, audio.getId(), task.getTraceId(), 0,
                 Map.of("audioName", audio.getFilePath(), "modelVersion", modelVersion)
         );
-        outboxMapper.insert(eventFactory.outbox(requested));
+        if (!localEnabled) outboxMapper.insert(eventFactory.outbox(requested));
         return toResponse(taskMapper.findById(task.getId()));
     }
 
@@ -208,7 +210,7 @@ public class ScreeningTaskService {
                 task.getTraceId(), attempt,
                 Map.of("audioName", task.getAudioName(), "modelVersion", retriedModelVersion)
         );
-        outboxMapper.insert(eventFactory.outbox(requested));
+        if (!localEnabled) outboxMapper.insert(eventFactory.outbox(requested));
         return toResponse(retried);
     }
 
@@ -250,7 +252,7 @@ public class ScreeningTaskService {
     }
 
     private void requireEnabled() {
-        if (!asyncEnabled) {
+        if (!asyncEnabled && !localEnabled) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "异步筛查尚未启用，请先配置 RabbitMQ 和 SCREENING_ASYNC_ENABLED=true");
         }
