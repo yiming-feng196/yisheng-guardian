@@ -1,0 +1,87 @@
+diff --git a/miniprogram/pages/profile/index.wxml b/miniprogram/pages/profile/index.wxml
+--- a/miniprogram/pages/profile/index.wxml
++++ b/miniprogram/pages/profile/index.wxml
+@@ -237,13 +237,16 @@
+       <text wx:if="{{serviceStatusError}}" class="secondary text-error" aria-role="status">{{serviceStatusError}}</text>
+       <view wx:for="{{serviceStatuses}}" wx:key="id" class="service-check">
+         <view class="service-check-title">
+-          <text class="body-text">{{item.name}}</text>
+-          <text class="secondary {{item.status === 'CONNECTED' || item.status === 'RUNNING' ? 'service-connected' : ''}}">{{item.label}}</text>
++          <text class="body-text service-check-name">{{item.name}}</text>
++          <text class="secondary service-check-status {{item.status === 'CONNECTED' || item.status === 'RUNNING' ? 'service-connected' : ''}}">{{item.label}}</text>
+         </view>
+-        <text wx:if="{{item.detail}}" class="secondary">{{item.detail}}</text>
++        <text wx:if="{{item.detail}}" class="secondary service-check-detail">{{item.detail}}</text>
+         <view class="service-check-actions">
+-          <text class="secondary">{{item.timeLabel ? '检测时间 ' + item.timeLabel : ''}}</text>
+-          <button class="btn btn-plain" disabled="{{busy || checkingServices}}" loading="{{checkingServiceId === item.id}}" data-id="{{item.id}}" bindtap="checkServices">
++          <view class="secondary service-check-time">
++            <text wx:if="{{item.timeLabel}}" class="service-check-timestamp">检测时间</text>
++            <text wx:if="{{item.timeLabel}}" class="service-check-timestamp">{{item.timeLabel}}</text>
++          </view>
++          <button class="btn btn-plain service-check-button" disabled="{{busy || checkingServices}}" loading="{{checkingServiceId === item.id}}" data-id="{{item.id}}" bindtap="checkServices">
+             {{item.status === 'CHECK_FAILED' || item.status === 'NOT_RESPONDING' || item.status === 'NOT_STARTED' ? '重试' : '检测'}}
+           </button>
+         </view>
+diff --git a/miniprogram/pages/profile/index.wxss b/miniprogram/pages/profile/index.wxss
+--- a/miniprogram/pages/profile/index.wxss
++++ b/miniprogram/pages/profile/index.wxss
+@@ -50,10 +50,54 @@
+   overflow: hidden;
+ }
+ .service-checks { padding: 8px var(--space-3) var(--space-2); }
+-.service-check { display: grid; gap: 4px; margin-top: 10px; min-width: 0; overflow-wrap: anywhere; }
+-.service-check-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; }
+-.service-check-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+-.service-check-actions .btn { flex: none; width: auto; min-height: 44px; margin: 0; font-size: var(--font-secondary); }
++.service-check {
++  padding-top: 6px;
++  margin-top: 6px;
++  border-top: 1px solid rgba(255, 255, 255, 0.65);
++}
++.service-check-title,
++.service-check-actions {
++  display: flex;
++  align-items: center;
++  gap: 8px;
++}
++.service-check-name,
++.service-check-time {
++  flex: 1;
++  min-width: 0;
++}
++.service-check-name {
++  color: var(--text);
++  font-weight: 600;
++}
++.service-check-status {
++  flex-shrink: 0;
++  white-space: nowrap;
++}
++.service-check-detail {
++  display: block;
++  margin-top: 2px;
++  overflow-wrap: break-word;
++}
++.service-check-time {
++  display: flex;
++  flex-wrap: wrap;
++  column-gap: 4px;
++}
++.service-check-timestamp {
++  white-space: nowrap;
++}
++.service-check-actions button.service-check-button {
++  flex: none;
++  /* Override the full-width rule for shared buttons in app.wxss. */
++  width: 88px !important;
++  min-height: 44px;
++  margin: 0;
++  padding: 0 8px;
++  gap: 4px;
++  white-space: nowrap;
++  font-size: var(--font-secondary);
++}
+ .service-connected { color: #146653; }
+ .setting-divider {
+   height: 1px;
