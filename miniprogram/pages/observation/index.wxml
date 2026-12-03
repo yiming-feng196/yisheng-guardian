@@ -3,14 +3,14 @@
   style="--nav-space:{{navSpace}}px"
 >
   <view class="scene-background">
-    <image
+    <runtime-image
       class="scene-background-art"
-      src="/assets/scene-atmosphere.png"
+      asset="atmosphere" decorative="{{true}}"
       mode="scaleToFill"
       aria-hidden="true"
     />
   </view>
-  <image class="ginkgo" src="/assets/ginkgo-glass.png" mode="aspectFit" aria-hidden="true" />
+  <runtime-image class="ginkgo" asset="ginkgo" decorative="{{true}}" mode="aspectFit" aria-hidden="true" />
   <page-header title="认知观察" subtitle="看看图片，说说您看到的故事。" wave="{{true}}">
     <status-pill slot="aside" label="{{mode === 'live' ? '语音观察' : '流程体验'}}" tone="{{mode === 'live' ? 'neutral' : 'demo'}}" />
   </page-header>
@@ -24,9 +24,9 @@
         <text class="title">从一张图片开始</text>
       </view>
       <text class="body-text intro-copy">看看图片，说说您看到的故事。不着急，也没有标准答案。</text>
-      <image
+      <runtime-image
         class="intro-illustration"
-        src="/assets/illustrations/observation-glass.png"
+        asset="observation" decorative="{{true}}"
         mode="aspectFit"
         aria-label="磨砂玻璃相框主题插图"
       />

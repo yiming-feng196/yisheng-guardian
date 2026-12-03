@@ -1,0 +1,1 @@
+<image wx:if="{{path}}" class="runtime-image" src="{{path}}" mode="{{mode}}" aria-label="{{description}}" aria-hidden="{{decorative}}" binderror="imageError" bindload="imageLoaded" />

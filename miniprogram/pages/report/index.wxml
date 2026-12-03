@@ -1,5 +1,5 @@
 <view class="page report {{largeText ? 'large' : ''}}">
-  <view class="scene-background"><image class="scene-background-art" src="/assets/scene-atmosphere.png" mode="scaleToFill" /></view>
+  <view class="scene-background"><runtime-image class="scene-background-art" asset="atmosphere" decorative="{{true}}" mode="scaleToFill" /></view>
   <view wx:if="{{loading}}" class="panel glass-surface"><text class="secondary">正在读取报告…</text></view>
   <view wx:if="{{error}}" class="panel glass-surface"><text class="text-error" aria-role="status">{{error}}</text><button class="btn btn-secondary" bindtap="refresh">重新读取</button></view>
   <block wx:if="{{task}}">

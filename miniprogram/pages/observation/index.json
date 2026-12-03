@@ -5,6 +5,7 @@
   "usingComponents": {
     "page-header": "/components/page-header/index",
     "status-pill": "/components/status-pill/index",
-    "step-progress": "/components/step-progress/index"
+    "step-progress": "/components/step-progress/index",
+    "runtime-image": "/components/runtime-image/index"
   }
 }

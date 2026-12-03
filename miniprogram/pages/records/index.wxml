@@ -3,14 +3,14 @@
   style="--nav-space:{{navSpace}}px"
 >
   <view class="scene-background">
-    <image
+    <runtime-image
       class="scene-background-art"
-      src="/assets/scene-atmosphere.png"
+      asset="atmosphere" decorative="{{true}}"
       mode="scaleToFill"
       aria-hidden="true"
     />
   </view>
-  <image class="ginkgo" src="/assets/ginkgo-glass.png" mode="aspectFit" aria-hidden="true" />
+  <runtime-image class="ginkgo" asset="ginkgo" decorative="{{true}}" mode="aspectFit" aria-hidden="true" />
   <page-header title="观察记录" subtitle="记录每一次观察，关注点滴变化。" />
   <view wx:if="{{needsLogin}}">
     <empty-state

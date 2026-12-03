@@ -2,6 +2,7 @@
   "navigationBarTitleText": "观察报告",
   "enablePullDownRefresh": true,
   "usingComponents": {
-    "status-pill": "/components/status-pill/index"
+    "status-pill": "/components/status-pill/index",
+    "runtime-image": "/components/runtime-image/index"
   }
 }

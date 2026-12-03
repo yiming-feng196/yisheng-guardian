@@ -919,6 +919,36 @@ function voiceSetup(t) {
   t.after(() => voice.cancel());
   return { state, voice, callbacks, uploads, removed, updates, fs };
 }
+test('visual downloads share requests, reuse validated cache, and separate server addresses', async t => {
+  const s=setup(t),env=s.load('config/env');env.saveSettings({mode:'live',apiBaseUrl:'https://example.com'});
+  const stored=new Set(),downloads=[],removed=[];
+  wx.env={USER_DATA_PATH:'/user'};
+  wx.getFileSystemManager=()=>({accessSync(p){if(!stored.has(p))throw Error('missing')},mkdirSync(){},copyFileSync(from,to){stored.add(to)},readdirSync(){return []},unlink(o){removed.push(o.filePath)}});
+  wx.getImageInfo=o=>o.success({width:680,height:1020});
+  wx.downloadFile=o=>{downloads.push(o);return {abort(){}}};
+  const visuals=s.load('services/visual-assets');
+  const a=visuals.download('avatar'),b=visuals.download('avatar');assert.equal(downloads.length,1);
+  assert.equal(downloads[0].header.Authorization,undefined);
+  downloads[0].success({statusCode:200,tempFilePath:'/tmp/avatar.png'});
+  const [first,second]=await Promise.all([a,b]);assert.equal(first,second);assert.ok(first.startsWith('/user/visual-assets/'));
+  assert.equal(await visuals.download('avatar'),first);assert.equal(downloads.length,1);assert.deepEqual(removed,['/tmp/avatar.png']);
+  env.saveSettings({mode:'live',apiBaseUrl:'https://other.example.com'});
+  const next=visuals.download('avatar');assert.equal(downloads.length,2);
+  downloads[1].success({statusCode:200,tempFilePath:'/tmp/other.png'});assert.notEqual(await next,first);
+  await assert.rejects(visuals.download('../private'),/未知/);
+});
+
+test('hidden visual components cannot install a late image and retain preview on service failure', async t => {
+  const s=setup(t);s.load('config/env').saveSettings({mode:'live',apiBaseUrl:'https://example.com'});
+  const visuals=s.load('services/visual-assets');let resolve;
+  visuals.download=()=>new Promise(r=>{resolve=r});
+  let definition;global.Component=d=>{definition=d};s.load('components/runtime-image/index');
+  const c={properties:{asset:'avatar',preview:'/assets/avatar-companion.png'},data:{path:''},setData(p){Object.assign(this.data,p)},...definition.methods};
+  definition.lifetimes.attached.call(c);assert.equal(c.data.path,c.properties.preview);
+  definition.pageLifetimes.hide.call(c);resolve('/tmp/late.png');await new Promise(setImmediate);assert.equal(c.data.path,c.properties.preview);
+  visuals.download=()=>Promise.reject(Error('offline'));definition.pageLifetimes.show.call(c);await new Promise(setImmediate);assert.equal(c.data.path,c.properties.preview);
+});
+
 test('wake detection opens input once and discards the short recording', async t => {
   const {state,callbacks,uploads,removed}=voiceSetup(t);
   let awaken=0;

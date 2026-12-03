@@ -5,6 +5,7 @@
   "usingComponents": {
     "page-header": "/components/page-header/index",
     "setting-row": "/components/setting-row/index",
-    "glass-modal": "/components/glass-modal/index"
+    "glass-modal": "/components/glass-modal/index",
+    "runtime-image": "/components/runtime-image/index"
   }
 }

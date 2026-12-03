@@ -6,6 +6,7 @@
   "usingComponents": {
     "status-pill": "/components/status-pill/index",
     "digital-human": "/components/digital-human/index",
-    "chat-panel": "/components/chat-panel/index"
+    "chat-panel": "/components/chat-panel/index",
+    "runtime-image": "/components/runtime-image/index"
   }
 }

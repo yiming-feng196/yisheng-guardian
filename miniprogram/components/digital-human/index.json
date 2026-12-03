@@ -1,1 +1,4 @@
-{ "component": true }
+{
+  "component": true,
+  "usingComponents": { "runtime-image": "/components/runtime-image/index" }
+}

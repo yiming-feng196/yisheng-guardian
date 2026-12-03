@@ -3,14 +3,14 @@
   style="height:calc(100% - {{keyboardInset}}px);--nav-space:{{keyboardHeight > 0 ? 8 : navSpace}}px"
 >
   <view class="scene-background">
-    <image
+    <runtime-image
       class="scene-background-art"
-      src="/assets/scene-atmosphere.png"
+      asset="atmosphere" decorative="{{true}}"
       mode="scaleToFill"
       aria-hidden="true"
     />
   </view>
-  <image class="ginkgo" src="/assets/ginkgo-glass.png" mode="aspectFit" aria-hidden="true" />
+  <runtime-image class="ginkgo" asset="ginkgo" decorative="{{true}}" mode="aspectFit" aria-hidden="true" />
   <view class="identity" bindtap="dismissKeyboard">
     <view class="identity-top">
       <view class="identity-name">

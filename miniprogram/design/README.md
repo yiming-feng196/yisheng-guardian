@@ -1,17 +1,18 @@
 # 设计资源
 
-运行资源位于 `../assets/`，所有页面共用同一背景与图标体系；本目录为开发源文件与交付素材，不打进微信主包。
+运行预览图与图标位于 `../assets/`，高清素材由后台分发并缓存在客户端。所有页面共用同一背景与图标体系；本目录为开发源文件与交付素材，不打进微信主包。
 
 | 资源 | 来源 / 用法 |
 | --- | --- |
-| `../assets/avatar-companion.png` | 原项目人物透明导出的运行优化版，600×900、约185 KiB；保留角色身份和透明背景 |
+| `../assets/avatar-companion.png` | 包内透明预览图，400×600；后台高清图下载完成后替换显示，显示尺寸由布局决定 |
 | `avatar-companion-source.png` | 680×1020 人物原图，仅供设计留存；design 目录不参与小程序打包 |
+| `../../backend/src/main/resources/static/miniprogram-assets/` | 后台分发的人物高清图、背景、银杏叶与观察插图；不放入小程序代码包 |
 | `../assets/logo.png`、`../assets/observation.jpg` | 原项目Logo与真实任务图片 |
-| `../assets/scene-atmosphere.png`、`scene-curves.svg` | 本轮代码绘制弥散光与曲面，PNG为预模糊合成 |
-| `../assets/ginkgo-glass.png`、`ginkgo-glass.svg` | 原创淡玻璃银杏，SVG可编辑 |
+| 后台 `miniprogram-assets/scene-atmosphere.png`、`scene-curves.svg` | 本轮代码绘制弥散光与曲面，PNG为预模糊合成 |
+| 后台 `miniprogram-assets/ginkgo-glass.png`、`ginkgo-glass.svg` | 原创淡玻璃银杏，SVG可编辑 |
 | `../assets/icons/`、本目录六个图标SVG | 统一线性图标；旧图标由 `../scripts/export-ui-assets.py` 导出，新图标提供SVG |
 | `observation-glass-original.png` | imagegen生成的透明插图原件 |
-| `../assets/illustrations/observation-glass.png` | 640×480透明压缩导出；作为装饰，不表示录音能力 |
+| 后台 `miniprogram-assets/observation-glass.png` | 640×480透明压缩导出；作为装饰，不表示录音能力 |
 | `references/` | 用户提供的四张设计参考图；仅作设计基准，不作页面背景 |
 | `verification/native-*.png` | 真实微信开发者工具截图；键盘布局图为高度事件模拟 |
 | `verification/source-*.png` | Chromium源码派生的窄屏辅助检查；不是微信运行截图 |

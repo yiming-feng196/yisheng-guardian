@@ -1,0 +1,66 @@
+{
+  "runtime": "WeChat DevTools native simulator",
+  "checkedAt": "2026-12-03T07:55:44.243Z",
+  "packagedMediaBytes": 187576,
+  "checks": [
+    "original PNG assets served by real Spring Boot backend",
+    "downloaded files persisted and decoded",
+    "avatar cache reused after relaunch",
+    "avatar stage size preserved",
+    "expanded conversation keeps avatar visible",
+    "observation illustration and all tab backgrounds render"
+  ],
+  "assets": {
+    "avatarBytes": 777754,
+    "atmosphereBytes": 80200,
+    "ginkgoBytes": 23727,
+    "observationBytes": 201000
+  },
+  "geometry": {
+    "normal": [
+      {
+        "id": "",
+        "dataset": {},
+        "left": 3,
+        "right": 390.3333435058594,
+        "top": 154.125,
+        "bottom": 372.2708435058594,
+        "width": 387.3333435058594,
+        "height": 218.14584350585938
+      },
+      {
+        "id": "",
+        "dataset": {},
+        "left": 16,
+        "right": 377.3333435058594,
+        "top": 525,
+        "bottom": 633,
+        "width": 361.3333435058594,
+        "height": 108
+      }
+    ],
+    "open": [
+      {
+        "id": "",
+        "dataset": {},
+        "left": 3,
+        "right": 390.3333435058594,
+        "top": 77,
+        "bottom": 187,
+        "width": 387.3333435058594,
+        "height": 110
+      },
+      {
+        "id": "",
+        "dataset": {},
+        "left": 16,
+        "right": 377.3333435058594,
+        "top": 191,
+        "bottom": 633,
+        "width": 361.3333435058594,
+        "height": 442
+      }
+    ]
+  },
+  "errors": []
+}

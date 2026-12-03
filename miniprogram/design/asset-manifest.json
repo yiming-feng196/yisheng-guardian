@@ -2,26 +2,27 @@
   "assets": [
     {
       "path": "assets/avatar-companion.png",
-      "bytes": 189402,
-      "sha256": "406c3e9c8ba309c74ee6f254b16295075b3e79e8ce21bd58b244469530f2ce4a",
-      "width": 600,
-      "height": 900,
+      "bytes": 90556,
+      "sha256": "aa81620d62f0139385fdcc6560a5c4886db0331cb25583e8a775dc349217ab0a",
+      "width": 400,
+      "height": 600,
       "mode": "P (alpha)",
       "origin": "existing project asset; optimized PNG, original retained at design/avatar-companion-source.png"
     },
     {
-      "path": "assets/ginkgo-glass.png",
+      "path": "../backend/src/main/resources/static/miniprogram-assets/ginkgo-glass.png",
       "bytes": 23727,
       "sha256": "8e45ca929f53f12572686ff6cde311b20e9973536a3e1a9944fbffbae51be086",
       "width": 315,
       "height": 345,
       "mode": "RGBA",
-      "origin": "code-drawn UI asset; editable sources in design/ or scripts/"
+      "origin": "code-drawn UI asset; editable sources in design/ or scripts/",
+      "delivery": "configured backend; downloaded and cached at runtime"
     },
     {
       "path": "assets/icons/arrow-right-white.png",
-      "bytes": 869,
-      "sha256": "3685e11a1c4237d26dd90fc1fe25e196a827194371b73399251b0bc78a45429d",
+      "bytes": 834,
+      "sha256": "365f2220300df1d5cc1c9ec9471e095ad3dbfbcbb7309b2bb83df07f9f803acd",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -29,8 +30,8 @@
     },
     {
       "path": "assets/icons/arrow-right.png",
-      "bytes": 1827,
-      "sha256": "4db17fd065bf3cd1bb9481f9ebb5e24d649a5212980d2c70bc86e29ef8ac2c8a",
+      "bytes": 1247,
+      "sha256": "09b3599f4bf3cad5f0378a62571d73f6b6739fbee3701205d3d29b5377a122db",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -38,8 +39,8 @@
     },
     {
       "path": "assets/icons/arrow-up.png",
-      "bytes": 896,
-      "sha256": "443434e73f000512c581b96b9b019163f81f27e2a82eb0b6a370cd37f517a53a",
+      "bytes": 936,
+      "sha256": "5bb5a6a1e0adca4e1165d69b501550a701ee0cce831c8c26310eeca2d385d549",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -47,8 +48,8 @@
     },
     {
       "path": "assets/icons/book.png",
-      "bytes": 2960,
-      "sha256": "b925aff0965920e490be05dcb4768d446ba5485e7ba0881a91905a4dad73f0bc",
+      "bytes": 1965,
+      "sha256": "326a2bc4333ace1ab6742272e09d57906150857aca623e78212eef0c9136f1da",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -56,8 +57,8 @@
     },
     {
       "path": "assets/icons/check-circle.png",
-      "bytes": 5866,
-      "sha256": "53c2cdf5177461a5d53aa4efe016c92112cbc9e33f06198ecfc52fa4550c9c11",
+      "bytes": 3204,
+      "sha256": "43d89d62fa002bc83cb868d79e66b841c954b9d2a697a2d3c4612ea71f78a5a5",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -65,8 +66,8 @@
     },
     {
       "path": "assets/icons/chevron-down.png",
-      "bytes": 1703,
-      "sha256": "d257a829d96905e8469f5906176f67158a84c2b32bf4696472ef14b47ccedb2c",
+      "bytes": 1097,
+      "sha256": "4089d96fb51fcf546ba3d9311265fd4b8f591399c6d68d3b63f99d3ed3a3b675",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -74,8 +75,8 @@
     },
     {
       "path": "assets/icons/chevron.png",
-      "bytes": 1818,
-      "sha256": "3245ec4aa69951994a9ad57e1b4dde8adde66d59c1da102674842570f9a51797",
+      "bytes": 1084,
+      "sha256": "f4a384cac996c3c1c1eeb4df5ee64bc71bb8b088914b8bbaed63876523542029",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -83,8 +84,8 @@
     },
     {
       "path": "assets/icons/companion-active.png",
-      "bytes": 3768,
-      "sha256": "382b0cefc038d1426e19a80dd0f843fcef3b6c8c75619f6d68a6ccd02a359645",
+      "bytes": 2529,
+      "sha256": "02b24ee172aa3f163be3f547b0a1f33c58f7dc80685a3d7bcea76fe2eac24e96",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -92,8 +93,8 @@
     },
     {
       "path": "assets/icons/companion.png",
-      "bytes": 4017,
-      "sha256": "f0ce59ba03db59e672f40121d719963ef595d1fd26c1a768381026b071bab710",
+      "bytes": 2573,
+      "sha256": "24091d836057532306c64006190d77e5ea821bd8484d9c0921ceb04582f48c68",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -101,8 +102,8 @@
     },
     {
       "path": "assets/icons/connection.png",
-      "bytes": 4274,
-      "sha256": "9068aab9cf962847def34ac32577c4bd0f456efbd49f99b2f94a16afd62b355d",
+      "bytes": 2678,
+      "sha256": "d1fd43832a86cdd96a3e4dc4b68314aa90af492285a089db231e9c984cf6cbfd",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -110,8 +111,8 @@
     },
     {
       "path": "assets/icons/document.png",
-      "bytes": 2275,
-      "sha256": "7b2656abdad42555b6af640c27917d622c73f1520dd780420b34e8ab871970cf",
+      "bytes": 1934,
+      "sha256": "1a79f3dcb0b3a19321e4be878113b5f64f5311ffe1f077064bf6853282ae1227",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -119,8 +120,8 @@
     },
     {
       "path": "assets/icons/heart.png",
-      "bytes": 4786,
-      "sha256": "9cd5bdef5725c85291ce2d5a161886c97538497967f1e719f034af8a82cef323",
+      "bytes": 2763,
+      "sha256": "95680cbd0080101ede9eec807945ef240b200d24add9a7571c55f3e94ba8e013",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -128,8 +129,8 @@
     },
     {
       "path": "assets/icons/info.png",
-      "bytes": 1841,
-      "sha256": "61f412b648755333735c30e982f80018aca490d8b475c9becdc38205c43edf77",
+      "bytes": 1758,
+      "sha256": "672b6f0592f1e3f33c1d0c1250573758a02b354719df25f208941836f0e9a4a1",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -137,8 +138,8 @@
     },
     {
       "path": "assets/icons/layers.png",
-      "bytes": 1511,
-      "sha256": "cf518534be28cfcb69f862cd7b59cd31ad6e552b8f2aa7ded05b87f0e644f3a0",
+      "bytes": 1421,
+      "sha256": "73398b50f55c681204808c83acc7d27d08397dab0de1f9124dae440b88c1ec1d",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -146,8 +147,8 @@
     },
     {
       "path": "assets/icons/leaf.png",
-      "bytes": 1641,
-      "sha256": "d90069e1f25c39633fdb8f503867b3938d4a1d45c57d33748ea90bec85c0fbba",
+      "bytes": 1707,
+      "sha256": "6b50ba97efb87703cd97b44e75257deb341b75ff4366949e3dbea95f77c6c750",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -155,8 +156,8 @@
     },
     {
       "path": "assets/icons/logout.png",
-      "bytes": 768,
-      "sha256": "7627ae877255fa7d8abd764a0c2c157374aba3900a8481acb5b93fc6c5a281d7",
+      "bytes": 777,
+      "sha256": "ef24c1bf4c00758ef6c2a5570202875a8700b7ec1f71d37f04ec76e1761d201d",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -164,8 +165,8 @@
     },
     {
       "path": "assets/icons/microphone.png",
-      "bytes": 3932,
-      "sha256": "e74cf9b883a22870a98c81eaec8b324cc9c6a84247a3a161e10bf49a254228c0",
+      "bytes": 2528,
+      "sha256": "0e8c24909815267fcf63b3f563347435267874669b7cd2c5b23bf60f6b2ebe61",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -173,8 +174,8 @@
     },
     {
       "path": "assets/icons/observation-active.png",
-      "bytes": 3514,
-      "sha256": "8f9b45aaf4ac32bf6e568df599df2c06ca68a55f41ee8fa9368433f7bc920655",
+      "bytes": 2395,
+      "sha256": "b08b3825e4a848056010e6e3fab1a4ff37ed2fd2c4f0d577c44430933d9a7861",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -182,8 +183,8 @@
     },
     {
       "path": "assets/icons/observation.png",
-      "bytes": 3757,
-      "sha256": "3371b2cd2c84af1a2f10a532cb51e22d601e73941160b41a324dfeb3b375782c",
+      "bytes": 2399,
+      "sha256": "e36c85487fff9b7cdb97b382faef627387898017db8ac21cdd1696d463049ab4",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -191,8 +192,8 @@
     },
     {
       "path": "assets/icons/profile-active.png",
-      "bytes": 3624,
-      "sha256": "e1c8bec6016b1c5dccb2e43c27b886a535a0514b5b3df76f4824386ebd86fcf6",
+      "bytes": 2419,
+      "sha256": "d48d1c9c7765aa3c05b734056fcca48170e537ce354da001c05a814106d375ba",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -200,8 +201,8 @@
     },
     {
       "path": "assets/icons/profile.png",
-      "bytes": 3906,
-      "sha256": "37cf5c3a37f2d14eb793ba803f3c377409c91a2b758f6d00abd9256102cfa70c",
+      "bytes": 2442,
+      "sha256": "12308742980f672a573b50939411a8ebb44318d6116b215bc49c5fe87339cbf6",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -209,8 +210,8 @@
     },
     {
       "path": "assets/icons/records-active.png",
-      "bytes": 2275,
-      "sha256": "7b2656abdad42555b6af640c27917d622c73f1520dd780420b34e8ab871970cf",
+      "bytes": 1934,
+      "sha256": "1a79f3dcb0b3a19321e4be878113b5f64f5311ffe1f077064bf6853282ae1227",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -218,8 +219,8 @@
     },
     {
       "path": "assets/icons/records.png",
-      "bytes": 2416,
-      "sha256": "21f12fbd04891fd768f8a32c72058a5a4ad5ef355c0f871bea034a37215e7985",
+      "bytes": 1754,
+      "sha256": "1f3241d693432e5d3124dd8fbfc28df3db8c3f2aeb92799e9e0a3057e60b9d69",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -227,8 +228,8 @@
     },
     {
       "path": "assets/icons/server.png",
-      "bytes": 1151,
-      "sha256": "03aad9704e91367b0c47eb02656faa2f99f3b69c156a4bd54ee2f35d77e29e93",
+      "bytes": 1188,
+      "sha256": "e47993bfc3af79d97811fc0d4b89df5373c365363fce32aee6fd55ff8dd45b1c",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -236,8 +237,8 @@
     },
     {
       "path": "assets/icons/settings.png",
-      "bytes": 2974,
-      "sha256": "4dfc612809f73bd1e81774156d2607b817db5b10a8e9c5f7f3585fd6270c5dcf",
+      "bytes": 2230,
+      "sha256": "df4238aa656d9055ed12b77e51ff95c6fca01c82d82f949ee9fc94e303f6bc77",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -245,8 +246,8 @@
     },
     {
       "path": "assets/icons/sun.png",
-      "bytes": 4963,
-      "sha256": "cb81d28617ae3c86c0c72105cea4e5c48443186cf8d2c331f1b5b86edb27a362",
+      "bytes": 2842,
+      "sha256": "f6bbd75ca73d518d7401014e293efdfccb2d600bfb4375afe0dfb61b8750ae10",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -254,8 +255,8 @@
     },
     {
       "path": "assets/icons/text-size.png",
-      "bytes": 3461,
-      "sha256": "d9d61215018225f102231e28d9f9d0a02d796e5bc55c971f89e195b080a24151",
+      "bytes": 2443,
+      "sha256": "1bd2ee3396cc3573dcb981c42c177439d41889099b7adba4748a8d7daa40b058",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
@@ -263,21 +264,22 @@
     },
     {
       "path": "assets/icons/wifi.png",
-      "bytes": 1452,
-      "sha256": "129e50277e593e40418daece8c56a407663e713f41024f2732e7cf01f8b8f61d",
+      "bytes": 1400,
+      "sha256": "2a78af4c73a0e7abde8d47e567f63d8c2c42a95d00a2821517d5515c4e81ad58",
       "width": 81,
       "height": 81,
       "mode": "RGBA",
       "origin": "code-drawn UI asset; editable sources in design/ or scripts/"
     },
     {
-      "path": "assets/illustrations/observation-glass.png",
+      "path": "../backend/src/main/resources/static/miniprogram-assets/observation-glass.png",
       "bytes": 201000,
       "sha256": "935d4bfbf67b7407b1f69e2bb66fad2cc08d347bbd6f027fe29c5fc613ed30c4",
       "width": 640,
       "height": 480,
       "mode": "RGBA",
-      "origin": "imagegen; see design/IMAGEGEN_PROMPT.txt"
+      "origin": "imagegen; see design/IMAGEGEN_PROMPT.txt",
+      "delivery": "configured backend; downloaded and cached at runtime"
     },
     {
       "path": "assets/logo.png",
@@ -290,21 +292,32 @@
     },
     {
       "path": "assets/observation.jpg",
-      "bytes": 165993,
-      "sha256": "825315b28ac0fd52973f975dfdf87b1e062231472c2a29bdd97b3ecb60d10692",
-      "width": 1442,
-      "height": 1079,
+      "bytes": 37347,
+      "sha256": "b70ea5cc8c3136ef28a80ebf8f82c5412f2115a290baac6a5e4e70fcc2e361e4",
+      "width": 600,
+      "height": 449,
       "mode": "RGB",
       "origin": "existing project asset"
     },
     {
-      "path": "assets/scene-atmosphere.png",
+      "path": "../backend/src/main/resources/static/miniprogram-assets/scene-atmosphere.png",
       "bytes": 80200,
       "sha256": "c9463c01e9bd37fa1fcce501a46a17b49bf6f2357f9422b0993f8be5307089ad",
       "width": 600,
       "height": 1200,
       "mode": "RGBA",
-      "origin": "code-drawn UI asset; editable sources in design/ or scripts/"
+      "origin": "code-drawn UI asset; editable sources in design/ or scripts/",
+      "delivery": "configured backend; downloaded and cached at runtime"
+    },
+    {
+      "path": "../backend/src/main/resources/static/miniprogram-assets/avatar-companion.png",
+      "bytes": 777754,
+      "sha256": "50812738502a6eb99defc98a2a8eb9cc3f17b02dd7af426c821abe7988ce280a",
+      "width": 680,
+      "height": 1020,
+      "mode": "RGBA",
+      "origin": "existing project asset; original transparent portrait",
+      "delivery": "configured backend; downloaded and cached at runtime"
     }
   ]
 }

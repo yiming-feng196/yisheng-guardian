@@ -101,16 +101,17 @@ const packedFiles = files
       item.type === 'folder' ? relative.startsWith(item.value + '/') : relative === item.value
     );
   });
-const media = packedFiles.filter((file) => /\.(png|jpe?g|gif|webp|bmp|mp3|m4a|aac|wav|ogg)$/i.test(file));
-for (const file of media)
-  assert(fs.statSync(file).size <= 200 * 1024, 'Packed media exceeds 200 KiB: ' + path.relative(root, file));
+// DevTools IMAGE_AND_AUDIO_LIMIT sums matching resources across the compiled package.
+const media = packedFiles.filter((file) => /\.(jpe?g|png|svg|webp|gif|flac|m4a|ogg|ape|amr|wma|wav|mp3|mp4|aac|aiff|caf)$/i.test(file));
+const mediaBytes = media.reduce((total, file) => total + fs.statSync(file).size, 0);
+assert(mediaBytes < 200 * 1024, 'Packed images/audio combined exceed 200 KiB: ' + (mediaBytes / 1024).toFixed(2) + ' KiB');
 const packedBytes = packedFiles.reduce((total, file) => total + fs.statSync(file).size, 0);
 assert(packedBytes < 2 * 1024 * 1024, 'Main package source/assets exceed 2 MiB');
 console.log(
   'PASS: JavaScript syntax, JSON config, routes, WXML structure, handlers and local resources.'
 );
 console.log('Approximate source/assets size: ' + (packedBytes / 1024 / 1024).toFixed(2) + ' MiB.');
-console.log('PASS: component dependencies declared per page; packed images/audio are at most 200 KiB each.');
+console.log('PASS: component dependencies declared per page; packed images/audio combined: ' + (mediaBytes / 1024).toFixed(2) + ' KiB < 200 KiB.');
 console.log(
   'Run native compilation and device checks separately; this script validates source only.'
 );

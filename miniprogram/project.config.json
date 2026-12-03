@@ -29,6 +29,9 @@
   },
   "packOptions": {
     "ignore": [
+      { "type": "file", "value": "assets/scene-atmosphere.png" },
+      { "type": "file", "value": "assets/ginkgo-glass.png" },
+      { "type": "file", "value": "assets/illustrations/observation-glass.png" },
       {
         "value": "tests",
         "type": "folder"
