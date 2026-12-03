@@ -51,9 +51,17 @@
     <block wx:elif="{{step === 1}}">
       <text class="title">看图讲述</text>
       <text class="body-text section-gap">请仔细看看这张图片，说说画面中发生了什么。</text>
+      <view class="picture-picker" aria-label="选择一张任务图片">
+        <button wx:for="{{pictureOptions}}" wx:key="name" class="picture-option {{selectedImageName === item.name ? 'picture-selected' : ''}}" data-name="{{item.name}}" bindtap="choosePicture" disabled="{{phase !== 'idle' || item.loading || item.failed}}" aria-label="{{item.label}}{{selectedImageName === item.name ? '，已选择' : ''}}" hover-class="picture-pressed">
+          <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFit" />
+          <view wx:else class="picture-placeholder">{{item.loading ? '载入中' : '暂不可用'}}</view>
+          <text>{{selectedImageName === item.name ? '✓ ' : ''}}{{item.label}}</text>
+        </button>
+      </view>
+      <view wx:if="{{pictureError}}" class="picture-retry"><text class="secondary">部分任务图暂时无法载入</text><button class="btn btn-plain" bindtap="loadPictures">重新载入</button></view>
       <image
         class="task-picture"
-        src="/assets/observation.jpg"
+        src="{{selectedImageSrc}}"
         mode="widthFix"
         aria-label="看图讲述任务图片"
       />

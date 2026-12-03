@@ -919,6 +919,67 @@ function voiceSetup(t) {
   t.after(() => voice.cancel());
   return { state, voice, callbacks, uploads, removed, updates, fs };
 }
+test('wake detection opens input once and discards the short recording', async t => {
+  const {state,callbacks,uploads,removed}=voiceSetup(t);
+  let awaken=0;
+  const wake=new (state.load('services/wake-word').WakeWordSession)(()=>{},()=>awaken++);
+  t.after(()=>wake.stop());
+  await wake.start();
+  const pending=callbacks.Stop({tempFilePath:'/tmp/wake.wav',duration:2000});
+  await new Promise(setImmediate);
+  assert.match(uploads[0].url,/speech\/wake$/);
+  uploads[0].success({statusCode:200,data:JSON.stringify({detected:true})});
+  await pending;
+  assert.equal(awaken,1); assert.equal(wake.enabled,false);
+  assert.ok(removed.includes('/tmp/wake.wav'));
+});
+test('observation offers exactly three provided pictures and locks selection during recording', async t => {
+  const s=setup(t);s.load('config/env').saveSettings({mode:'live',apiBaseUrl:'https://example.com'});
+  wx.downloadFile=o=>{o.success({statusCode:200,tempFilePath:'/tmp/'+o.url.split('/').pop()});};
+  wx.getFileSystemManager=()=>({unlink(){}});
+  const page=s.page('observation');page.onShow();page.setData({step:1});await page.loadPictures();
+  assert.deepEqual(page.data.pictureOptions.map(p=>p.name),['test.jpg','test1.jpg','test2.jpg']);
+  assert.ok(page.data.pictureOptions.every(p=>p.src&&!p.loading));
+  page.choosePicture({currentTarget:{dataset:{name:'test2.jpg'}}});
+  assert.equal(page.data.selectedImageSrc,'/tmp/test2.jpg');
+  page.setData({phase:'recording'});page.choosePicture({currentTarget:{dataset:{name:'test.jpg'}}});
+  assert.equal(page.data.selectedImageName,'test2.jpg');
+  await assert.rejects(s.load('services/api').downloadObservationPicture('../private.jpg'),/系统提供/);
+});
+test('late task picture downloads are discarded after changing the service', async t => {
+  const s=setup(t),env=s.load('config/env');env.saveSettings({mode:'live',apiBaseUrl:'https://example.com'});
+  const downloads=[],removed=[];wx.downloadFile=o=>downloads.push(o);wx.getFileSystemManager=()=>({unlink:o=>removed.push(o.filePath)});
+  const page=s.page('observation');page.onShow();const pending=page.loadPictures();
+  env.saveSettings({apiBaseUrl:'https://new.example.com'});page.onShow();
+  downloads.forEach((o,i)=>o.success({statusCode:200,tempFilePath:'/tmp/old-'+i+'.jpg'}));await pending;
+  assert.equal(page.data.pictureOptions.filter(p=>p.src).length,1);assert.equal(removed.length,2);
+});
+test('stopping wake cancels microphone and suppresses late recognition', async t => {
+  const {state,callbacks,uploads}=voiceSetup(t);
+  const wake=new (state.load('services/wake-word').WakeWordSession)(()=>{},()=>assert.fail('late wake'));
+  await wake.start();
+  const stopping=wake.stop();
+  assert.equal(state.load('services/recorder').isBusy(),true);
+  callbacks.Stop({tempFilePath:'/tmp/cancel.wav',duration:2000});
+  assert.equal(await stopping,true); assert.equal(uploads.length,0);
+  await wake.start();
+  const pending=callbacks.Stop({tempFilePath:'/tmp/wake.wav',duration:2000});
+  await new Promise(setImmediate);
+  await wake.stop();
+  uploads[0].success({statusCode:200,data:JSON.stringify({detected:true})});
+  await pending;
+  assert.equal(wake.enabled,false);
+});
+test('wake requires opt-in and does not start microphone after the page is hidden during consent', async t => {
+  const {state,callbacks}=voiceSetup(t);
+  let consent;
+  wx.showModal=o=>{consent=o;};
+  const wake=new (state.load('services/wake-word').WakeWordSession)(()=>{},()=>assert.fail('wake'));
+  const pending=wake.start();
+  await wake.stop(); consent.success({confirm:true}); await pending;
+  assert.equal(callbacks.Start,undefined);
+  assert.equal(wake.enabled,false);
+});
 test("voice cancellation prevents upload and waits for native stop before restarting", async (t) => {
   const { voice, callbacks, uploads, removed } = voiceSetup(t);
   await voice.start(() => assert.fail("cancelled text"));

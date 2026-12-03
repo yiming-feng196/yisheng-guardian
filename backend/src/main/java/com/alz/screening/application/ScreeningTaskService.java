@@ -273,6 +273,9 @@ public class ScreeningTaskService {
                 ? pdfReportService.findByScreeningTaskId(task.getId()) : null;
         Map<String, String> links = new LinkedHashMap<>();
         links.put("self", "/api/v1/screenings/" + task.getId());
+        AudioRecord audio = audioService.findOwnedById(task.getAudioRecordId(), task.getUserId());
+        if (audio != null && java.util.Set.of("test.jpg", "test1.jpg", "test2.jpg").contains(audio.getImageName() == null ? "" : audio.getImageName()))
+            links.put("image", "/" + audio.getImageName());
         if (pdf != null) {
             links.put("pdf", "/audio/pdf/" + pdf.getPdfName());
             links.put("report", "/audio/pdf/view/" + pdf.getPdfName());

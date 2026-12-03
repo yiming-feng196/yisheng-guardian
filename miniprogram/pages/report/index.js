@@ -1,20 +1,21 @@
 const { getSettings, environmentKey } = require('../../config/env');
 const { getSession } = require('../../services/session');
-const { getScreening, cancelScreening, retryScreening, downloadReport } = require('../../services/api');
+const { getScreening, cancelScreening, retryScreening, downloadReport, downloadObservationPicture } = require('../../services/api');
 const { presentRecord } = require('../../utils/records');
 const { discardFile } = require('../../services/recorder');
 const terminal = new Set(['COMPLETED', 'FAILED', 'CANCELLED']);
 Page({
-  data: { loading: true, error: '', task: null, result: null, paragraphs: [], largeText: false, busy: false, pdfBusy: false, transcriptOpen:false, qualityOpen:false, infoOpen:false, expandedBody:false },
+  data: { loading: true, error: '', task: null, result: null, paragraphs: [], imagePath:'',imageError:'',largeText: false, busy: false, pdfBusy: false, transcriptOpen:false, qualityOpen:false, infoOpen:false, expandedBody:false },
   onLoad(options) { this._id = options.id; this._version = 0; },
   onShow() {
     this._active = true;
+    this.clearImage();
     this.setData({largeText:getSettings().largeText});
     this._key = environmentKey(); this._token = getSession()?.token;
     this.setData({task:null,result:null,paragraphs:[],error:'',loading:true});
     this.refresh();
   },
-  onHide() { this._active = false; ++this._version; clearTimeout(this._timer); },
+  onHide() { this._active = false; ++this._version; clearTimeout(this._timer); this.clearImage(); },
   onUnload() { this.onHide(); discardFile(this._pdf); },
   onPullDownRefresh() { this.refresh().finally(() => wx.stopPullDownRefresh()); },
   current(version) {
@@ -40,9 +41,27 @@ Page({
         active:!terminal.has(task.status),canRetry:['FAILED','CANCELLED'].includes(task.status),hasPdf:!!task.links?.pdf},
         result, paragraphs:(result?.report||'').split(/\n+/).filter(Boolean).map(s=>s.replace(/^#{1,6}\s*/, '').replace(/\*\*/g,'')),
         error:'',loading:false});
+      this.loadImage(task.links?.image);
       if (!terminal.has(task.status)) this._timer = setTimeout(()=>this.refresh(),5000);
     } catch (error) {
       if (this.current(version)) this.setData({error:error.message,loading:false});
+    }
+  },
+  clearImage() { this._imageVersion=(this._imageVersion||0)+1; discardFile(this._imagePath); this._imagePath=''; this._imageLink=''; this.setData({imagePath:'',imageError:''}); },
+  async loadImage(link) {
+    if (!link || this._imageLink === link) return;
+    this.clearImage(); this._imageLink=link;
+    const imageVersion=this._imageVersion;
+    try {
+      const path=await downloadObservationPicture(link.replace(/^\//,''));
+      if (!this._active || this._key !== environmentKey() || this._token !== getSession()?.token || imageVersion !== this._imageVersion) {
+        discardFile(path);
+        if (imageVersion === this._imageVersion) this._imageLink='';
+        return;
+      }
+      this._imagePath=path; this.setData({imagePath:path});
+    } catch(error) {
+      if (this._active && this._key === environmentKey() && this._token === getSession()?.token && imageVersion === this._imageVersion) { this._imageLink=''; this.setData({imageError:'图片暂时无法读取，请刷新重试'}); }
     }
   },
   toggleTranscript() { this.setData({transcriptOpen:!this.data.transcriptOpen}); },

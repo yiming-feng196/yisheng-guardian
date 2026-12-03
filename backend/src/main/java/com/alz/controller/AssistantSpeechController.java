@@ -51,6 +51,23 @@ public class AssistantSpeechController {
         }
     }
 
+    @PostMapping("/wake")
+    public Map<String, Object> wake(@RequestParam("file") MultipartFile file) throws IOException {
+        validate(file);
+        if (file.getSize() > 512 * 1024) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "唤醒检测录音过长");
+        Files.createDirectories(storagePaths.audioDirectory());
+        Path temporary = storagePaths.resolveAudio("wake-" + UUID.randomUUID() + "." + extensionOf(file.getOriginalFilename()));
+        try {
+            file.transferTo(temporary);
+            String text;
+            try { text = transcriptionService.transcribe(temporary); }
+            catch (SpeechTranscriptionService.NoSpeechException ignored) { text = ""; }
+            String compact = text.replaceAll("[\\p{P}\\p{Z}\\s]", "");
+            boolean detected = java.util.regex.Pattern.compile("[小晓][忆艺易意怡依一伊][小晓][忆艺易意怡依一伊]").matcher(compact).find();
+            return Map.of("detected", detected, "wakePhrase", "小忆小忆");
+        } finally { Files.deleteIfExists(temporary); }
+    }
+
     private static void validate(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "录音内容为空");

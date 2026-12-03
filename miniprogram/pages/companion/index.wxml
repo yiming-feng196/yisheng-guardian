@@ -32,6 +32,16 @@
       </button>
     </view>
     <text class="identity-subtitle">你的认知健康陪伴助手</text>
+    <view class="wake-row" wx:if="{{mode === 'live'}}">
+      <button id="wake-toggle" size="mini" class="wake-bubble {{wakeState !== 'off' && wakeState !== 'error' ? 'wake-on' : ''}} {{wakeState === 'listening' && pageActive ? 'is-listening' : ''}}" hover-class="wake-pressed" hover-start-time="0" hover-stay-time="100" catchtap="toggleWake" aria-label="{{wakeState === 'off' || wakeState === 'error' ? '开启前台语音唤醒，说小忆小忆' : '关闭语音唤醒'}}" disabled="{{sending || restoring || voiceState !== 'idle'}}">
+        <view class="wake-voice" aria-hidden="true"><view></view><view></view><view></view><view></view><view></view></view>
+        <view class="wake-copy">
+          <text class="wake-title">{{wakeState === 'off' || wakeState === 'error' ? '叫我“小忆小忆”' : wakeState === 'listening' ? '我在听，你说' : '稍等，正在准备'}}</text>
+          <text class="wake-hint" aria-role="status">{{wakeState === 'off' ? '轻触开启语音唤醒' : wakeState === 'error' ? wakeLabel : wakeLabel + ' · 轻触关闭'}}</text>
+        </view>
+        <view class="wake-affordance" aria-hidden="true">{{wakeState === 'off' || wakeState === 'error' ? '›' : '×'}}</view>
+      </button>
+    </view>
   </view>
   <view wx:if="{{connection === 'unavailable'}}" class="connection-retry" aria-role="status">
     <text>暂时无法连接服务</text>

@@ -100,6 +100,8 @@ public class AudioController {
         }
 
         final int measuredDuration;
+        if (!java.util.Set.of("test.jpg", "test1.jpg", "test2.jpg", "natural-speech").contains(imageName))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择系统提供的任务图片");
         try {
             file = audioUploadNormalizer.normalize(file);
             measuredDuration = audioUploadValidator.validateAndMeasureDuration(file);

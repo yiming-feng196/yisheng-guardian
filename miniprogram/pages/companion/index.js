@@ -1,4 +1,5 @@
 const { VoiceSession } = require('../../services/voice');
+const { WakeWordSession } = require('../../services/wake-word');
 const { getSettings, environmentKey } = require('../../config/env');
 const { chat, getBackendStatus } = require('../../services/api');
 const { syncTab, windowInfo, keyboardInset } = require('../../utils/ui');
@@ -14,6 +15,7 @@ function greeting() {
 Page({
   data: {
     voiceState: 'idle',
+    wakeState: 'off', wakeLabel: '语音唤醒',
     voiceLabel: '',
     voiceSeconds: 0,
     autoRead: true,
@@ -50,10 +52,17 @@ Page({
         );
       });
     const config = getSettings();
+    if (!this._wake) this._wake = new WakeWordSession(patch => this.setData(patch), () => {
+      if (!this.data.pageActive || this._environment !== conversationIdentity()) return;
+      wx.vibrateShort?.({type:'light',fail() {}});
+      this._voice.recordingExplained = true;
+      this.onVoice();
+    });
     const key = conversationIdentity();
     const patch = { mode: config.mode, largeText: config.largeText, pageActive: true, autoRead: getAutoRead() };
     if (key !== this._environment) {
       this._voice.cancel();
+      this._wake.stop();
       this._environment = key;
       this._restoreId = '';
       this._requestId = (this._requestId || 0) + 1;
@@ -89,6 +98,7 @@ Page({
       this.restoreConversation(activeConversation());
   },
   onHide() {
+    this._wake?.stop();
     this._autoReadGeneration = (this._autoReadGeneration || 0) + 1;
     this.stopKeyboardListener();
     if (this._voice) this._voice.cancel();
@@ -133,6 +143,7 @@ Page({
     wx.switchTab({ url: '/pages/observation/index' });
   },
   onUnload() {
+    this._wake?.stop();
     this.stopKeyboardListener();
     if (this._voice) this._voice.cancel();
     this._requestId = (this._requestId || 0) + 1;
@@ -140,6 +151,7 @@ Page({
     this._historyVersion = (this._historyVersion || 0) + 1;
   },
   async restoreConversation(id) {
+    this._wake?.stop();
     if (this.data.sending) return;
     this._restoreId = id;
     const identity = conversationIdentity();
@@ -168,6 +180,7 @@ Page({
     return this.showConversations();
   },
   startNewConversation() {
+    this._wake?.stop();
     if (this.data.sending || this.data.restoring) return;
     const reset = () => {
       this._requestId = (this._requestId || 0) + 1;
@@ -185,6 +198,7 @@ Page({
     } else reset();
   },
   async showConversations() {
+    this._wake?.stop();
     if (this.data.sending || this.data.restoring) return;
     this._voice?.cancel();
     this.dismissKeyboard();
@@ -283,6 +297,7 @@ Page({
     this.setData({ chatOpen: false });
   },
   onInputFocus(event) {
+    this._wake?.stop();
     if (!this.data.pageActive) return;
     if (!this.data.inputFocused)
       this.setData({ chatOpen: true, chatWasOpened: true, inputFocused: true, replyPresented: false });
@@ -300,7 +315,19 @@ Page({
     this.setData({ input: event.currentTarget.dataset.message });
     this.sendMessage();
   },
-  onVoice() {
+  async toggleWake() {
+    if (this._wake?.enabled) { this._wake.stop(); return; }
+    if (!this.data.pageActive || this.data.sending || this.data.restoring || this.data.voiceState !== 'idle') return;
+    try {
+      this._voice.config();
+      if (this.data.connection !== 'connected') throw new Error('请先连接服务器再开启语音唤醒');
+      await this._wake.start();
+    } catch(error) { wx.showToast({title:error.message,icon:'none'}); }
+  },
+  async onVoice() {
+    if (this._wake?.enabled) {
+      if (!await this._wake.stop() || !this.data.pageActive) return;
+    }
     if (this.data.sending || this.data.restoring || this.data.historyOpen || this.data.conversationError) return;
     if (this.data.voiceState === 'recording') {
       this._voice.stopRecording();
@@ -350,6 +377,7 @@ Page({
       this._voice.cancel();
   },
   readReply(message) {
+    this._wake?.stop();
     if (!this._voice || !this.data.pageActive) return;
     const pending = this._voice.speak(message.content).catch((error) => {
       this.setData({ speakingId: '' });
@@ -370,6 +398,7 @@ Page({
     }
     const value = this.data.input.trim();
     if (!value || this.data.sending) return;
+    this._wake?.stop();
     if (value.length > 500) {
       wx.showToast({ title: '最多输入 500 字', icon: 'none' });
       return;

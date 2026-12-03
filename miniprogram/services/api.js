@@ -5,14 +5,15 @@ const { getSession, saveSession } = require('./session');
 const CONSENT_VERSION = 'voice-screening-consent-v1';
 const TASK_TYPE = 'NATURAL_SPEECH';
 
-async function uploadObservation(filePath, consentAccepted, onProgress, isCurrent, format = 'wav') {
+async function uploadObservation(filePath, consentAccepted, onProgress, isCurrent, format = 'wav', imageName = 'test.jpg') {
   if (getSettings().mode !== 'live' || !consentAccepted || !filePath) {
     throw new Error('请在接口联调模式中确认知情同意并完成录音');
   }
   if (!['wav', 'aac', 'm4a'].includes(format)) throw new Error('不支持这段观察录音的格式，请在手机重新录制');
+  if (!require('../config/observation').pictureName(imageName)) throw new Error('请选择系统提供的任务图片');
   const result = await withAudioExtension(filePath, format, (path) => isCurrent() && request({
     path: '/audio/upload', auth: 'required', filePath: path, onProgress, timeout: 120000,
-    data: { imageName: 'test.jpg', consentAccepted: 'true', consentVersion: CONSENT_VERSION, taskType: TASK_TYPE }
+    data: { imageName, consentAccepted: 'true', consentVersion: CONSENT_VERSION, taskType: TASK_TYPE }
   }));
   if (typeof result !== 'string' || result.trim() !== '上传成功') {
     throw new Error('后端未确认录音已保存');
@@ -28,7 +29,7 @@ async function listAudios() {
   const items = await observationRequest('/audio/my');
   if (!Array.isArray(items)) throw new Error('后端录音列表格式不正确');
   return items.filter((item) => item && Number.isSafeInteger(item.id) && item.id > 0).map((item) => ({
-    id: item.id, name: item.filePath, duration: item.duration, time: item.uploadTime,
+    id: item.id, name: item.filePath, duration: item.duration, time: item.uploadTime, imageName: item.imageName || '',
     canAnalyze: item.consentVersion === CONSENT_VERSION && item.taskType === TASK_TYPE
   }));
 }
@@ -230,7 +231,22 @@ function downloadReport(task) {
 }
 
 module.exports = {
+  downloadObservationPicture, detectWakeWord,
   getScreening, cancelScreening, retryScreening, downloadReport,
   checkConnection, getBackendStatus, chat, login, register, listRecords,
   transcribe, synthesizeSpeech, uploadObservation, listAudios, startAnalysis, removeAudio, downloadAudio
 };
+
+function downloadObservationPicture(name) {
+  if (!require('../config/observation').pictureName(name)) return Promise.reject(new Error('请选择系统提供的任务图片'));
+  return request({path:'/'+name,auth:false,download:true,timeout:20000});
+}
+function detectWakeWord(file,onTask,isCurrent) {
+  return withAudioExtension(file.path,file.format||'wav',path=>{
+    if (!isCurrent()) return {detected:false};
+    return request({path:'/assistant/speech/wake',method:'POST',auth:false,filePath:path,timeout:30000,onTask}).then(result=>{
+      if (typeof result?.detected !== 'boolean') throw new Error('唤醒服务返回格式不正确');
+      return result;
+    });
+  });
+}

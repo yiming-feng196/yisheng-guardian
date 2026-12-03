@@ -39,6 +39,7 @@ class ScreeningTaskServiceTest {
     void createsQueuedTaskAndOutboxInOneServiceCall() throws Exception {
         Fixture fixture = fixture();
         AudioRecord audio = audio();
+        audio.setImageName("test1.jpg");
         Files.createDirectories(fixture.paths.audioDirectory());
         Files.write(fixture.paths.resolveAudio(audio.getFilePath()), new byte[]{1, 2, 3});
         when(fixture.audioService.findOwnedById(8L, 7L)).thenReturn(audio);
@@ -58,6 +59,7 @@ class ScreeningTaskServiceTest {
         assertNotNull(response.taskId());
         assertEquals("QUEUED", response.status());
         assertEquals(8L, response.audioId());
+        assertEquals("/test1.jpg", response.links().get("image"));
         verify(fixture.outboxMapper).insert(any(OutboxEvent.class));
     }
 

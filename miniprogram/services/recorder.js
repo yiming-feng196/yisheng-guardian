@@ -2,6 +2,16 @@ const MAX_DURATION_MS = 300000;
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 let recorder;
 let capture;
+const idleWaiters = new Set();
+function notifyIdle() { for (const done of idleWaiters) done(); idleWaiters.clear(); }
+function waitForIdle() {
+  if (!capture) return Promise.resolve(true);
+  return new Promise(resolve => {
+    const done = () => { clearTimeout(timer); idleWaiters.delete(done); resolve(true); };
+    const timer = setTimeout(() => { idleWaiters.delete(done); resolve(false); }, 2500);
+    idleWaiters.add(done);
+  });
+}
 
 function discardFile(filePath) {
   if (filePath) wx.getFileSystemManager().unlink({ filePath, fail() {} });
@@ -178,12 +188,14 @@ function getRecorder() {
   recorder.onStop((result) => {
     const current = capture;
     capture = null;
+    notifyIdle();
     if (!current || current.cancelled) return discardFile(result.tempFilePath);
     return current.stopped(result);
   });
   recorder.onError(() => {
     const current = capture;
     capture = null;
+    notifyIdle();
     if (current && !current.cancelled) current.failed('录音设备出现问题，请检查系统麦克风权限后重试');
   });
   recorder.onInterruptionBegin?.(() => cancel('录音被系统打断，请重新录制'));
@@ -198,6 +210,7 @@ function start(handlers, options = {}) {
     manager.start({ format: wx.getDeviceInfo?.().platform === 'devtools' ? 'wav' : 'aac', duration: MAX_DURATION_MS, sampleRate: 16000, numberOfChannels: 1, encodeBitRate: 48000, ...options });
   } catch (error) {
     capture = null;
+    notifyIdle();
     throw error;
   }
 }
@@ -210,7 +223,7 @@ function cancel(message) {
 }
 
 module.exports = {
-  start, cancel, inspectRecording, discardFile,
+  start, cancel, waitForIdle, inspectRecording, discardFile,
   pause() { recorder.pause(); },
   isBusy() { return Boolean(capture); },
   resume() { recorder.resume(); },

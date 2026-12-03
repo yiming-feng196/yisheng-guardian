@@ -2,7 +2,8 @@ const { getSettings, environmentKey } = require('../../config/env');
 const { syncTab } = require('../../utils/ui');
 
 const { getSession } = require('../../services/session');
-const { uploadObservation, listAudios } = require('../../services/api');
+const { uploadObservation, listAudios, downloadObservationPicture } = require('../../services/api');
+const { pictures } = require('../../config/observation');
 const recorder = require('../../services/recorder');
 const { createAudioContext } = require('../../services/audio-output');
 
@@ -29,6 +30,8 @@ Page({
     sampleReady: false,
     navSpace: 82,
     signedIn: false,
+    pictureOptions: pictures.map(item=>({...item,loading:false,failed:false})),
+    selectedImageName:'test.jpg', selectedImageSrc:'/assets/observation.jpg', pictureError:false,
     phase: 'idle', status: LABELS.idle, clock: '00:00', progress: 0,
     playing: false, error: '', needsSettings: false,
     steps: ['准备说明', '看图讲述', '确认录音', '查看结果']
@@ -40,6 +43,7 @@ Page({
     const token = config.mode === 'live' ? getSession()?.token : undefined;
     if (this._environment !== key || this._token !== token) {
       this.resetRecording();
+      this.clearPictures();
       this._environment = key;
       this._token = token;
       this.setData({ step: 0, consent: false, sampleReady: false });
@@ -49,6 +53,7 @@ Page({
       steps: ['准备说明', '看图讲述', '确认录音', config.mode === 'live' ? '上传完成' : '查看结果']
     });
     syncTab(this, 1);
+    if (config.mode === 'live' && this.data.step === 1 && !this._picturesStarted) this.loadPictures();
   },
   onHide() {
     this._visible = false;
@@ -59,6 +64,33 @@ Page({
   onUnload() {
     this._visible = false;
     this.resetRecording();
+    this.clearPictures();
+  },
+  clearPictures() {
+    this._pictureVersion=(this._pictureVersion||0)+1; this._picturesStarted=false;
+    for (const item of this.data.pictureOptions) if (item.src && item.name !== 'test.jpg') recorder.discardFile(item.src);
+    this.setData({pictureOptions:pictures.map(item=>({...item,loading:false,failed:false})),selectedImageName:'test.jpg',selectedImageSrc:'/assets/observation.jpg',pictureError:false});
+  },
+  async loadPictures() {
+    this._picturesStarted=true;
+    const version=this._pictureVersion=(this._pictureVersion||0)+1,key=environmentKey();
+    this.setData({pictureError:false,pictureOptions:this.data.pictureOptions.map(item=>({...item,loading:!item.src,failed:false}))});
+    await Promise.all(this.data.pictureOptions.filter(item=>!item.src).map(async item=>{
+      try {
+        const src=await downloadObservationPicture(item.name);
+        if (version !== this._pictureVersion || key !== environmentKey()) {recorder.discardFile(src);return;}
+        this.setData({pictureOptions:this.data.pictureOptions.map(p=>p.name===item.name?{...p,src,loading:false,failed:false}:p)});
+      } catch(error) {
+        if (version === this._pictureVersion && key === environmentKey())
+          this.setData({pictureError:true,pictureOptions:this.data.pictureOptions.map(p=>p.name===item.name?{...p,loading:false,failed:true}:p)});
+      }
+    }));
+  },
+  choosePicture(event) {
+    if (this.data.phase !== 'idle' || this.data.step !== 1) return;
+    const picture=this.data.pictureOptions.find(item=>item.name===event.currentTarget.dataset.name);
+    if (!picture?.src || picture.loading || picture.failed) return;
+    this.setData({selectedImageName:picture.name,selectedImageSrc:picture.src,error:''});
   },
   cancelRecording() {
     this.resetRecording();
@@ -219,7 +251,7 @@ Page({
     try {
       await uploadObservation(file, this.data.consent, (progress) => {
         if (attempt === this._attempt && this.data.phase === 'uploading') this.setData({ progress });
-      }, () => attempt === this._attempt && getSession()?.token === owner, this._format || 'wav');
+      }, () => attempt === this._attempt && getSession()?.token === owner, this._format || 'wav', this.data.selectedImageName);
       if (attempt !== this._attempt || getSession()?.token !== owner) return;
       let match;
       try {
@@ -248,6 +280,7 @@ Page({
   },
   newAudioCandidates(audios) {
     return audios.filter((audio) => !this._beforeUpload.has(audio.id) && audio.canAnalyze
+      && (!audio.imageName || audio.imageName === this.data.selectedImageName)
       && Math.abs(audio.duration - this._duration) <= 1);
   },
   async confirmRetry() {
@@ -301,7 +334,7 @@ Page({
   },
   nextStep() {
     if (this.data.mode === 'live') {
-      if (!this.data.step && this.data.consent && getSession()) this.setData({ step: 1 });
+      if (!this.data.step && this.data.consent && getSession()) { this.setData({ step: 1 }); if (!this._picturesStarted) this.loadPictures(); }
       return;
     }
     if (this.data.step === 0 && !this.data.consent) return;

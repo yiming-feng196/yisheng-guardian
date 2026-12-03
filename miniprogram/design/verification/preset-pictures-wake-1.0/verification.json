@@ -1,0 +1,15 @@
+{
+  "runtime": "WeChat DevTools native simulator",
+  "clientVersion": "1.0",
+  "manualVersion": "V1.0",
+  "presetPictures": 3,
+  "physicalMicrophoneTested": false,
+  "checks": [
+    "Real TTS audio: repeated name detected; unrelated speech rejected",
+    "All three provided pictures loaded; second picture selected by native tap; uploaded recording retains test1.jpg",
+    "Completed observation report shows the selected provided picture; other account cannot access the report",
+    "Client profile and About display 1.0"
+  ],
+  "errors": [],
+  "checkedAt": "2026-12-02T16:12:30.974Z"
+}

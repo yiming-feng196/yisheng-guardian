@@ -37,7 +37,7 @@
 
 ## 初版设计与实施
 
-本次直接修改 `F:\yisheng-guardian-main\miniprogram`，使用原生 JavaScript、WXML、WXSS。四张用户参考图用于布局与材质参照，没有把完整参考图作为运行时背景。产品版本沿用 **V0.1.0**。
+本次直接修改 `F:\yisheng-guardian-main\miniprogram`，使用原生 JavaScript、WXML、WXSS。四张用户参考图用于布局与材质参照，没有把完整参考图作为运行时背景。客户端显示版本为 **1.0**，操作手册版本为 **V1.0**。
 
 ## 四个页面
 
