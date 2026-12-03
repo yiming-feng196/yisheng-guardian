@@ -2,12 +2,12 @@
   "assets": [
     {
       "path": "assets/avatar-companion.png",
-      "bytes": 777754,
-      "sha256": "50812738502a6eb99defc98a2a8eb9cc3f17b02dd7af426c821abe7988ce280a",
-      "width": 680,
-      "height": 1020,
-      "mode": "RGBA",
-      "origin": "existing project asset"
+      "bytes": 189402,
+      "sha256": "406c3e9c8ba309c74ee6f254b16295075b3e79e8ce21bd58b244469530f2ce4a",
+      "width": 600,
+      "height": 900,
+      "mode": "P (alpha)",
+      "origin": "existing project asset; optimized PNG, original retained at design/avatar-companion-source.png"
     },
     {
       "path": "assets/ginkgo-glass.png",

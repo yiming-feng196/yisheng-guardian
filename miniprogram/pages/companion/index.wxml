@@ -25,14 +25,14 @@
         class="connection-button motion-press"
         hover-class="pressed"
         size="mini"
-        aria-label="{{connectionLabel}}，打开服务设置"
-        catchtap="openProfile"
+        aria-label="{{connectionLabel}}，{{connection === 'unavailable' ? '点击重新连接' : '打开服务设置'}}"
+        catchtap="connectionAction"
       >
         <status-pill label="{{connectionLabel}}" tone="{{connection}}" />
       </button>
     </view>
     <text class="identity-subtitle">你的认知健康陪伴助手</text>
-    <view class="wake-row" wx:if="{{mode === 'live'}}">
+    <view class="wake-row" wx:if="{{mode === 'live' && !chatOpen}}">
       <button id="wake-toggle" size="mini" class="wake-bubble {{wakeState !== 'off' && wakeState !== 'error' ? 'wake-on' : ''}} {{wakeState === 'listening' && pageActive ? 'is-listening' : ''}}" hover-class="wake-pressed" hover-start-time="0" hover-stay-time="100" catchtap="toggleWake" aria-label="{{wakeState === 'off' || wakeState === 'error' ? '开启前台语音唤醒，说小忆小忆' : '关闭语音唤醒'}}" disabled="{{sending || restoring || voiceState !== 'idle'}}">
         <view class="wake-voice" aria-hidden="true"><view></view><view></view><view></view><view></view><view></view></view>
         <view class="wake-copy">
@@ -43,12 +43,9 @@
       </button>
     </view>
   </view>
-  <view wx:if="{{connection === 'unavailable'}}" class="connection-retry" aria-role="status">
-    <text>暂时无法连接服务</text>
-    <button class="btn btn-plain" bindtap="retryConnection">重新连接</button>
-  </view>
   <view class="human-stage" bindtap="dismissKeyboard">
     <digital-human
+      id="digital-human"
       state="{{sending ? 'thinking' : inputFocused ? 'input' : replyPresented ? 'responding' : connection === 'unavailable' ? 'error' : 'idle'}}"
       active="{{pageActive}}"
       compact="{{chatOpen}}"

@@ -23,13 +23,16 @@ const app = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
 assert.match(config.appid, /^wx[0-9a-f]{16}$/);
 assert.equal(config.compileType, 'miniprogram');
 assert.equal(config.miniprogramRoot, './');
+assert.equal(app.lazyCodeLoading, 'requiredComponents', 'Component code must load on demand');
 assert.equal(new Set(app.pages).size, app.pages.length);
 assert.equal(app.tabBar.list.length, 4);
 for (const tab of app.tabBar.list)
   assert(app.pages.includes(tab.pagePath), 'Unregistered tab: ' + tab.pagePath);
 const componentRoutes = new Set();
+const componentNames = new Set();
 for (const file of files.filter((name) => name.endsWith('.json'))) {
   const json = JSON.parse(fs.readFileSync(file, 'utf8'));
+  Object.keys(json.usingComponents || {}).forEach((name) => componentNames.add(name));
   for (const value of Object.values(json.usingComponents || {})) {
     const route = value.startsWith('/')
       ? value.slice(1)
@@ -50,6 +53,12 @@ for (const route of app.pages.concat([...componentRoutes])) {
 // Structural check only, not the proprietary WeChat WXML compiler.
 for (const file of files.filter((name) => name.endsWith('.wxml'))) {
   const source = fs.readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  const localConfig = JSON.parse(fs.readFileSync(file.replace(/\.wxml$/, '.json'), 'utf8'));
+  const declared = { ...app.usingComponents, ...localConfig.usingComponents };
+  for (const match of source.matchAll(/<([a-z][\w-]*)(?:\s|\/?>)/g)) {
+    if (componentNames.has(match[1]))
+      assert(declared[match[1]], 'Undeclared component ' + match[1] + ' in ' + file);
+  }
   const stack = [];
   const tags = source.match(/<(?:[^"'<>]|"[^"]*"|'[^']*')*>/g) || [];
   for (const tag of tags) {
@@ -85,19 +94,23 @@ for (const file of files.filter((name) => name.endsWith('.js'))) {
   }
 }
 const ignored = config.packOptions.ignore || [];
-const packedBytes = files
+const packedFiles = files
   .filter((file) => {
     const relative = path.relative(root, file).replace(/\\/g, '/');
     return !ignored.some((item) =>
       item.type === 'folder' ? relative.startsWith(item.value + '/') : relative === item.value
     );
-  })
-  .reduce((total, file) => total + fs.statSync(file).size, 0);
+  });
+const media = packedFiles.filter((file) => /\.(png|jpe?g|gif|webp|bmp|mp3|m4a|aac|wav|ogg)$/i.test(file));
+for (const file of media)
+  assert(fs.statSync(file).size <= 200 * 1024, 'Packed media exceeds 200 KiB: ' + path.relative(root, file));
+const packedBytes = packedFiles.reduce((total, file) => total + fs.statSync(file).size, 0);
 assert(packedBytes < 2 * 1024 * 1024, 'Main package source/assets exceed 2 MiB');
 console.log(
   'PASS: JavaScript syntax, JSON config, routes, WXML structure, handlers and local resources.'
 );
 console.log('Approximate source/assets size: ' + (packedBytes / 1024 / 1024).toFixed(2) + ' MiB.');
+console.log('PASS: component dependencies declared per page; packed images/audio are at most 200 KiB each.');
 console.log(
   'Run native compilation and device checks separately; this script validates source only.'
 );

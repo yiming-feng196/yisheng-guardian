@@ -50,6 +50,12 @@
 
 当前没有第三方 npm 运行依赖，不需要安装 Node.js、Java 或 Python才能在 Windows 开发者工具中打开前端。Node.js 仅用于本目录的可选检查脚本。
 
+## 包体与组件加载
+
+`app.json` 已启用 `lazyCodeLoading: requiredComponents`，自定义组件按各页面实际用途分别声明。运行人物图保留透明 PNG，大小为 600×900、约 185 KiB；未压缩原图留在 `design/avatar-companion-source.png`，设计目录不参与小程序打包。当前包内单张图片及音频均不超过 200 KiB，主包源码和素材估算约 0.92 MiB。
+
+运行 `node miniprogram/scripts/check.cjs` 可检查组件依赖、素材体积和主包大小；微信开发者工具更新源码并编译后，在“代码质量”点击“重新扫描”。首页断连状态集中在右上角，可点击重试，不额外占用人物展示空间。
+
 ## Windows 导入与预览
 
 1. 拉取包含本目录的代码，安装微信开发者工具稳定版。

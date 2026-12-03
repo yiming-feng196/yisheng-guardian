@@ -1,5 +1,10 @@
 {
   "navigationBarTitleText": "我的",
   "navigationBarBackgroundColor": "#DCE6F5",
-  "backgroundColor": "#DCE6F5"
+  "backgroundColor": "#DCE6F5",
+  "usingComponents": {
+    "page-header": "/components/page-header/index",
+    "setting-row": "/components/setting-row/index",
+    "glass-modal": "/components/glass-modal/index"
+  }
 }

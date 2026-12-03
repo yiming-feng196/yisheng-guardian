@@ -51,17 +51,7 @@
     "uploadFile": 60000,
     "downloadFile": 60000
   },
-  "usingComponents": {
-    "environment-notice": "/components/environment-notice/index",
-    "page-header": "/components/page-header/index",
-    "status-pill": "/components/status-pill/index",
-    "digital-human": "/components/digital-human/index",
-    "step-progress": "/components/step-progress/index",
-    "glass-modal": "/components/glass-modal/index",
-    "empty-state": "/components/empty-state/index",
-    "chat-panel": "/components/chat-panel/index",
-    "setting-row": "/components/setting-row/index"
-  },
+  "lazyCodeLoading": "requiredComponents",
   "style": "v2",
   "sitemapLocation": "sitemap.json"
 }

@@ -4,7 +4,8 @@
 
 | 资源 | 来源 / 用法 |
 | --- | --- |
-| `../assets/avatar-companion.png` | 原项目人物透明导出；保留角色身份 |
+| `../assets/avatar-companion.png` | 原项目人物透明导出的运行优化版，600×900、约185 KiB；保留角色身份和透明背景 |
+| `avatar-companion-source.png` | 680×1020 人物原图，仅供设计留存；design 目录不参与小程序打包 |
 | `../assets/logo.png`、`../assets/observation.jpg` | 原项目Logo与真实任务图片 |
 | `../assets/scene-atmosphere.png`、`scene-curves.svg` | 本轮代码绘制弥散光与曲面，PNG为预模糊合成 |
 | `../assets/ginkgo-glass.png`、`ginkgo-glass.svg` | 原创淡玻璃银杏，SVG可编辑 |

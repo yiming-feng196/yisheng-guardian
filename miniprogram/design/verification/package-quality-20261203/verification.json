@@ -1,0 +1,102 @@
+{
+  "runtime": "WeChat DevTools native simulator",
+  "checks": [
+    "transparent PNG decodes at 600×900",
+    "all five pages compile with per-page component declarations",
+    "connection status does not shrink the avatar",
+    "large text and expanded conversation retain the composer"
+  ],
+  "geometry": {
+    "normal": {
+      "stage": {
+        "id": "",
+        "dataset": {},
+        "left": 3,
+        "right": 390.3333435058594,
+        "top": 154.125,
+        "bottom": 372.2708435058594,
+        "width": 387.3333435058594,
+        "height": 218.14584350585938
+      },
+      "composer": {
+        "id": "",
+        "dataset": {},
+        "left": 16,
+        "right": 377.3333435058594,
+        "top": 525,
+        "bottom": 633,
+        "width": 361.3333435058594,
+        "height": 108
+      }
+    },
+    "otherConnectionState": {
+      "stage": {
+        "id": "",
+        "dataset": {},
+        "left": 3,
+        "right": 390.3333435058594,
+        "top": 154.125,
+        "bottom": 372.2708435058594,
+        "width": 387.3333435058594,
+        "height": 218.14584350585938
+      },
+      "composer": {
+        "id": "",
+        "dataset": {},
+        "left": 16,
+        "right": 377.3333435058594,
+        "top": 525,
+        "bottom": 633,
+        "width": 361.3333435058594,
+        "height": 108
+      }
+    },
+    "large": {
+      "stage": {
+        "id": "",
+        "dataset": {},
+        "left": 3,
+        "right": 390.3333435058594,
+        "top": 169.8125,
+        "bottom": 350.6666717529297,
+        "width": 387.3333435058594,
+        "height": 180.8541717529297
+      },
+      "composer": {
+        "id": "",
+        "dataset": {},
+        "left": 16,
+        "right": 377.3333435058594,
+        "top": 516,
+        "bottom": 633,
+        "width": 361.3333435058594,
+        "height": 117
+      }
+    },
+    "open": {
+      "stage": {
+        "id": "",
+        "dataset": {},
+        "left": 3,
+        "right": 390.3333435058594,
+        "top": 77,
+        "bottom": 187,
+        "width": 387.3333435058594,
+        "height": 110
+      },
+      "composer": {
+        "id": "",
+        "dataset": {},
+        "left": 16,
+        "right": 377.3333435058594,
+        "top": 191,
+        "bottom": 633,
+        "width": 361.3333435058594,
+        "height": 442
+      }
+    }
+  },
+  "errors": [],
+  "backendUsedForThisCheck": false,
+  "checkedAt": "2026-12-03T07:37:24.738Z"
+}

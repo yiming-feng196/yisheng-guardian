@@ -2,5 +2,11 @@
   "navigationBarTitleText": "记录",
   "enablePullDownRefresh": true,
   "navigationBarBackgroundColor": "#DCE6F5",
-  "backgroundColor": "#DCE6F5"
+  "backgroundColor": "#DCE6F5",
+  "usingComponents": {
+    "page-header": "/components/page-header/index",
+    "empty-state": "/components/empty-state/index",
+    "status-pill": "/components/status-pill/index",
+    "glass-modal": "/components/glass-modal/index"
+  }
 }

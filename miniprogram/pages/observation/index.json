@@ -1,5 +1,10 @@
 {
   "navigationBarTitleText": "忆声陪伴",
   "navigationBarBackgroundColor": "#DCE6F5",
-  "backgroundColor": "#DCE6F5"
+  "backgroundColor": "#DCE6F5",
+  "usingComponents": {
+    "page-header": "/components/page-header/index",
+    "status-pill": "/components/status-pill/index",
+    "step-progress": "/components/step-progress/index"
+  }
 }

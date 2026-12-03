@@ -2,5 +2,10 @@
   "navigationBarTitleText": "忆声陪伴",
   "navigationBarBackgroundColor": "#DCE6F5",
   "disableScroll": true,
-  "backgroundColor": "#DCE6F5"
+  "backgroundColor": "#DCE6F5",
+  "usingComponents": {
+    "status-pill": "/components/status-pill/index",
+    "digital-human": "/components/digital-human/index",
+    "chat-panel": "/components/chat-panel/index"
+  }
 }

@@ -1,1 +1,7 @@
-{"navigationBarTitleText": "观察报告", "enablePullDownRefresh": true}
+{
+  "navigationBarTitleText": "观察报告",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "status-pill": "/components/status-pill/index"
+  }
+}

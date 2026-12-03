@@ -1449,7 +1449,7 @@ test('manual reconnect bypasses the failure cache and restores the verified serv
   const page = state.page('companion');page.onShow();await page.refreshConnection();
   assert.equal(page.data.connection,'unavailable');
   const before = state.requests.length;await page.refreshConnection();assert.equal(state.requests.length,before);
-  offline = false;await page.retryConnection();assert.equal(page.data.connection,'connected');
+  offline = false;await page.connectionAction();assert.equal(page.data.connection,'connected');
   assert.equal(page.data.mode,'live');
 });
 

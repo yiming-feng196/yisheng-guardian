@@ -284,6 +284,10 @@ Page({
   retryConnection() {
     return this.refreshConnection(true);
   },
+  connectionAction() {
+    if (this.data.connection === 'unavailable') return this.retryConnection();
+    this.openProfile();
+  },
   onInput(event) {
     this.setData({ input: event.detail.value });
   },

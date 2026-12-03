@@ -258,7 +258,6 @@
     margin-top: 6rpx;
   }
 }
-
 .topic {
   font-size: max(14px, 26rpx);
 }
@@ -292,6 +291,3 @@
     min-height: 240rpx;
   }
 }
-
-.connection-retry { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; flex: none; color: #586779; font-size: var(--font-secondary); }
-.connection-retry .btn { width: auto !important; min-height: 44px; margin: 0; padding: 0 16rpx; font-size: var(--font-secondary); }
